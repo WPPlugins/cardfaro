@@ -8,11 +8,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Record {
 	public const TEXT_FIELDS = array( 'first', 'last', 'organization', 'role', 'role_en', 'mobile', 'phone', 'street', 'postal', 'city', 'region', 'country', 'note', 'note_en', 'brand', 'slogan1', 'slogan2', 'slogan1_en', 'slogan2_en' );
-	public const URL_FIELDS = array( 'website', 'privacy', 'legal' );
+	public const URL_FIELDS = array( 'website', 'website_en', 'privacy', 'privacy_en', 'legal', 'legal_en' );
 
 	public static function defaults(): array {
 		$record = array_fill_keys( array_merge( self::TEXT_FIELDS, self::URL_FIELDS ), '' );
-		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'email' => '', 'photo_id' => 0, 'logo_id' => 0, 'accent' => '#c3f3d7', 'ink' => '#142a35', 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
+		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'email' => '', 'photo_id' => 0, 'logo_id' => 0, 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
 	}
 
 	public static function clean( array $input, array $old ): array {
@@ -20,49 +20,70 @@ final class Record {
 		foreach ( self::TEXT_FIELDS as $key ) {
 			$value = $input[ $key ] ?? '';
 			if ( ! is_string( $value ) || strlen( $value ) > 4000 ) {
-				throw new \InvalidArgumentException( esc_html__( 'A text field is invalid or too long.', 'cardfaro' ) );
+				throw new \InvalidArgumentException( Language::text( 'error.text' ) );
 			}
 			$new[ $key ] = sanitize_textarea_field( $value );
 		}
 		foreach ( self::URL_FIELDS as $key ) {
 			$value = $input[ $key ] ?? '';
 			if ( ! is_string( $value ) || strlen( $value ) > 2000 || ( '' !== $value && ! wp_http_validate_url( $value ) ) ) {
-				throw new \InvalidArgumentException( esc_html__( 'Enter a valid public HTTP or HTTPS URL.', 'cardfaro' ) );
+				throw new \InvalidArgumentException( Language::text( 'error.url' ) );
 			}
 			$new[ $key ] = esc_url_raw( $value, array( 'http', 'https' ) );
 		}
 		$email = $input['email'] ?? '';
 		if ( ! is_string( $email ) || strlen( $email ) > 254 || ( '' !== $email && ! is_email( $email ) ) ) {
-			throw new \InvalidArgumentException( esc_html__( 'Enter a valid email address.', 'cardfaro' ) );
+			throw new \InvalidArgumentException( Language::text( 'error.email' ) );
 		}
 		$new['email'] = sanitize_email( $email );
 		foreach ( array( 'accent', 'ink' ) as $key ) {
 			$value = $input[ $key ] ?? '';
 			if ( ! is_string( $value ) || ! preg_match( '/^#[0-9a-fA-F]{6}$/D', $value ) ) {
-				throw new \InvalidArgumentException( esc_html__( 'Enter a six-digit hexadecimal color.', 'cardfaro' ) );
+				throw new \InvalidArgumentException( Language::text( 'error.color' ) );
 			}
 			$new[ $key ] = strtolower( $value );
 		}
 		foreach ( array( 'photo_id', 'logo_id' ) as $key ) {
 			$value = $input[ $key ] ?? '0';
 			if ( ! is_string( $value ) || ! ctype_digit( $value ) ) {
-				throw new \InvalidArgumentException( esc_html__( 'Invalid media selection.', 'cardfaro' ) );
+				throw new \InvalidArgumentException( Language::text( 'error.media' ) );
 			}
 			$new[ $key ] = (int) $value;
 			if ( $new[ $key ] && ( ! wp_attachment_is_image( $new[ $key ] ) || ! current_user_can( 'edit_post', $new[ $key ] ) ) ) {
-				throw new \InvalidArgumentException( esc_html__( 'Select an image you are allowed to edit.', 'cardfaro' ) );
+				throw new \InvalidArgumentException( Language::text( 'error.media_permission' ) );
 			}
 		}
 		if ( ! $old['slug_locked'] ) {
 			$slug = $input['slug'] ?? '';
 			if ( ! is_string( $slug ) || ! preg_match( '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug ) || strlen( $slug ) > 80 ) {
-				throw new \InvalidArgumentException( esc_html__( 'The URL name must contain lowercase letters, numbers and single hyphens.', 'cardfaro' ) );
+				throw new \InvalidArgumentException( Language::text( 'error.slug' ) );
 			}
 			$new['slug'] = $slug;
 		}
 		$new['published'] = ( $input['published'] ?? '' ) === '1';
 		if ( $new['published'] && '' === trim( $new['first'] . $new['last'] . $new['organization'] ) ) {
-			throw new \InvalidArgumentException( esc_html__( 'Enter a name or organization before publishing.', 'cardfaro' ) );
+			throw new \InvalidArgumentException( Language::text( 'error.publish_name' ) );
+		}
+		$raw_links = $input['links'] ?? array();
+		if ( ! is_array( $raw_links ) || count( $raw_links ) > 20 ) {
+			throw new \InvalidArgumentException( Language::text( 'error.links_limit' ) );
+		}
+		$new['links'] = array();
+		foreach ( $raw_links as $link ) {
+			if ( ! is_array( $link ) ) {
+				throw new \InvalidArgumentException( Language::text( 'error.link' ) );
+			}
+			$label = sanitize_text_field( is_string( $link['label'] ?? null ) ? $link['label'] : '' );
+			$label_en = sanitize_text_field( is_string( $link['label_en'] ?? null ) ? $link['label_en'] : '' );
+			$url = is_string( $link['url'] ?? null ) ? $link['url'] : '';
+			$url_en = is_string( $link['url_en'] ?? null ) ? $link['url_en'] : '';
+			if ( '' === trim( $label . $label_en . $url . $url_en ) ) {
+				continue;
+			}
+			if ( strlen( $label ) > 80 || strlen( $label_en ) > 80 || '' === $url || ( '' === $label && '' === $label_en ) || ! wp_http_validate_url( $url ) || ( '' !== $url_en && ! wp_http_validate_url( $url_en ) ) ) {
+				throw new \InvalidArgumentException( Language::text( 'error.link' ) );
+			}
+			$new['links'][] = array( 'label' => $label, 'label_en' => $label_en, 'url' => esc_url_raw( $url, array( 'http', 'https' ) ), 'url_en' => esc_url_raw( $url_en, array( 'http', 'https' ) ) );
 		}
 		$new['slug_locked'] = $old['slug_locked'] || $new['published'];
 		$new['revision']   = $old['revision'] + 1;
@@ -125,8 +146,15 @@ final class Record {
 		if ( implode( '', array_intersect_key( $record, array_flip( array( 'street', 'city', 'region', 'postal', 'country' ) ) ) ) !== '' ) {
 			$lines[] = 'ADR;TYPE=WORK:' . implode( ';', array_map( $escape, array( '', '', $record['street'], $record['city'], $record['region'], $record['postal'], $record['country'] ) ) );
 		}
+		$notes = array();
 		if ( '' !== $record['note'] ) {
-			$lines[] = 'NOTE:' . self::vescape( $record['note'] );
+			$notes[] = $record['note'];
+		}
+		foreach ( $record['links'] ?? array() as $link ) {
+			$notes[] = $link['label'] . ': ' . $link['url'];
+		}
+		if ( $notes ) {
+			$lines[] = 'NOTE:' . self::vescape( implode( "\n", $notes ) );
 		}
 		$lines[] = 'REV:' . gmdate( 'Ymd\THis\Z', strtotime( $record['updated'] ) );
 		$lines[] = 'END:VCARD';

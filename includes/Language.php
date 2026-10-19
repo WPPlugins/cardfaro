@@ -1,0 +1,121 @@
+<?php
+/** Editor language selection and stable bilingual system texts. */
+namespace CardFaro;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class Language {
+	public const USER_META = 'cardfaro_editor_language';
+	public const SUPPORTED = array( 'de' => 'Deutsch', 'en' => 'English' );
+
+	private const TEXT = array(
+		'editor.title' => array( 'de' => 'Deine digitale Visitenkarte', 'en' => 'Your digital business card' ),
+		'editor.intro' => array( 'de' => 'Pflege hier deine Kontaktseite. Teile ihre dauerhafte Adresse per NFC oder QR-Code.', 'en' => 'Update your contact page here. Share its permanent address using NFC or a QR code.' ),
+		'editor.language' => array( 'de' => 'Editor-Sprache', 'en' => 'Editor language' ),
+		'editor.apply_language' => array( 'de' => 'Sprache anwenden', 'en' => 'Apply language' ),
+		'editor.language_help' => array( 'de' => 'Diese Auswahl ändert weder WordPress noch die Sprache deiner öffentlichen Karte.', 'en' => 'This choice changes neither WordPress nor the language of your public card.' ),
+		'editor.open' => array( 'de' => 'Kontaktseite öffnen', 'en' => 'Open contact page' ),
+		'editor.contact' => array( 'de' => 'Kontaktdaten', 'en' => 'Contact details' ),
+		'editor.content_de' => array( 'de' => 'Inhalte auf Deutsch', 'en' => 'Content in German' ),
+		'editor.content_en' => array( 'de' => 'Inhalte auf Englisch', 'en' => 'Content in English' ),
+		'editor.appearance' => array( 'de' => 'Gestaltung', 'en' => 'Appearance' ),
+		'editor.links' => array( 'de' => 'Veröffentlichung und Links', 'en' => 'Publication and links' ),
+		'editor.extra_links' => array( 'de' => 'Zusatzlinks', 'en' => 'Additional links' ),
+		'editor.add_link' => array( 'de' => 'Link hinzufügen', 'en' => 'Add link' ),
+		'help.extra_links' => array( 'de' => 'Leere Linkzeilen werden beim Speichern entfernt. Mit „Link entfernen“ löschst du eine Zeile sofort.', 'en' => 'Empty link rows are removed when saving. Use “Remove link” to delete a row immediately.' ),
+		'editor.preview' => array( 'de' => 'Live-Vorschau', 'en' => 'Live preview' ),
+		'editor.preview_help' => array( 'de' => 'Die Vorschau zeigt ungespeicherte Änderungen. Ihre Sprache ist unabhängig von der Editor-Sprache.', 'en' => 'The preview shows unsaved changes. Its language is independent of the editor language.' ),
+		'editor.export_vcard' => array( 'de' => 'vCard in Vorschau-Sprache herunterladen', 'en' => 'Download vCard in preview language' ),
+		'editor.save' => array( 'de' => 'Kontakt speichern', 'en' => 'Save contact' ),
+		'editor.saved' => array( 'de' => 'Kontakt gespeichert.', 'en' => 'Contact saved.' ),
+		'editor.vcard_saved' => array( 'de' => 'vCard heruntergeladen.', 'en' => 'vCard downloaded.' ),
+		'editor.publish' => array( 'de' => 'Kontaktseite öffentlich anzeigen', 'en' => 'Make this contact page public' ),
+		'editor.public_warning' => array( 'de' => 'Veröffentlichte Daten sind für alle Personen mit der Adresse erreichbar. Die Bitte an Suchmaschinen, die Seite nicht aufzunehmen, ist kein Zugriffsschutz.', 'en' => 'Published details are accessible to anyone who knows the address. Asking search engines not to index the page is not access protection.' ),
+		'field.first' => array( 'de' => 'Vorname', 'en' => 'First name' ),
+		'field.last' => array( 'de' => 'Nachname', 'en' => 'Last name' ),
+		'field.organization' => array( 'de' => 'Unternehmen', 'en' => 'Organization' ),
+		'field.role' => array( 'de' => 'Position / Tätigkeit', 'en' => 'Role / job title' ),
+		'field.note' => array( 'de' => 'Persönlicher Text', 'en' => 'Personal text' ),
+		'field.email' => array( 'de' => 'E-Mail', 'en' => 'Email' ),
+		'field.mobile' => array( 'de' => 'Mobilnummer', 'en' => 'Mobile' ),
+		'field.phone' => array( 'de' => 'Telefon', 'en' => 'Phone' ),
+		'field.website' => array( 'de' => 'Website', 'en' => 'Website' ),
+		'field.website_en' => array( 'de' => 'Optionale englische Website-URL', 'en' => 'Optional English website URL' ),
+		'field.street' => array( 'de' => 'Straße', 'en' => 'Street' ),
+		'field.postal' => array( 'de' => 'Postleitzahl', 'en' => 'Postal code' ),
+		'field.city' => array( 'de' => 'Ort', 'en' => 'City' ),
+		'field.region' => array( 'de' => 'Region', 'en' => 'Region' ),
+		'field.country' => array( 'de' => 'Land', 'en' => 'Country' ),
+		'field.brand' => array( 'de' => 'Markenname', 'en' => 'Brand name' ),
+		'field.slogan1' => array( 'de' => 'Slogan, Zeile 1', 'en' => 'Slogan, line 1' ),
+		'field.slogan2' => array( 'de' => 'Slogan, Zeile 2', 'en' => 'Slogan, line 2' ),
+		'field.accent' => array( 'de' => 'Akzentfarbe', 'en' => 'Accent color' ),
+		'field.ink' => array( 'de' => 'Textfarbe', 'en' => 'Text color' ),
+		'field.portrait' => array( 'de' => 'Porträt', 'en' => 'Portrait' ),
+		'field.logo' => array( 'de' => 'Logo', 'en' => 'Logo' ),
+		'field.slug' => array( 'de' => 'Seitenname', 'en' => 'Page name' ),
+		'field.privacy' => array( 'de' => 'Datenschutz-URL', 'en' => 'Privacy policy URL' ),
+		'field.privacy_en' => array( 'de' => 'Optionale englische Datenschutz-URL', 'en' => 'Optional English privacy URL' ),
+		'field.legal' => array( 'de' => 'Impressum-URL', 'en' => 'Legal notice URL' ),
+		'field.legal_en' => array( 'de' => 'Optionale englische Impressum-URL', 'en' => 'Optional English legal notice URL' ),
+		'field.link_label_de' => array( 'de' => 'Deutsche Beschriftung', 'en' => 'German label' ),
+		'field.link_label_en' => array( 'de' => 'Englische Beschriftung', 'en' => 'English label' ),
+		'field.link_url' => array( 'de' => 'Gemeinsame URL', 'en' => 'Shared URL' ),
+		'field.link_url_en' => array( 'de' => 'Optionale englische URL', 'en' => 'Optional English URL' ),
+		'media.selected' => array( 'de' => 'Bild ausgewählt', 'en' => 'Image selected' ),
+		'media.none' => array( 'de' => 'Kein Bild ausgewählt', 'en' => 'No image selected' ),
+		'media.choose' => array( 'de' => 'Bild auswählen', 'en' => 'Choose image' ),
+		'media.remove' => array( 'de' => 'Bild entfernen', 'en' => 'Remove image' ),
+		'action.remove_link' => array( 'de' => 'Link entfernen', 'en' => 'Remove link' ),
+		'help.slug' => array( 'de' => 'Der Seitenname wird mit der ersten Veröffentlichung dauerhaft, damit QR-Codes und NFC-Tags gültig bleiben.', 'en' => 'The page name becomes permanent on first publication so QR codes and NFC tags keep working.' ),
+		'help.empty_translation' => array( 'de' => 'Leere Übersetzungen werden in dieser Sprache ausgeblendet; es wird kein deutscher Inhalt eingesetzt.', 'en' => 'Empty translations are hidden in that language; German content is not substituted.' ),
+		'error.text' => array( 'de' => 'Ein Textfeld ist ungültig oder zu lang.', 'en' => 'A text field is invalid or too long.' ),
+		'error.url' => array( 'de' => 'Gib eine gültige öffentliche HTTP- oder HTTPS-Adresse ein.', 'en' => 'Enter a valid public HTTP or HTTPS URL.' ),
+		'error.email' => array( 'de' => 'Gib eine gültige E-Mail-Adresse ein.', 'en' => 'Enter a valid email address.' ),
+		'error.color' => array( 'de' => 'Gib eine sechsstellige hexadezimale Farbe ein.', 'en' => 'Enter a six-digit hexadecimal color.' ),
+		'error.media' => array( 'de' => 'Ungültige Medienauswahl.', 'en' => 'Invalid media selection.' ),
+		'error.media_permission' => array( 'de' => 'Wähle ein Bild aus, das du bearbeiten darfst.', 'en' => 'Select an image you are allowed to edit.' ),
+		'error.slug' => array( 'de' => 'Der Seitenname darf nur Kleinbuchstaben, Zahlen und einzelne Bindestriche enthalten.', 'en' => 'The page name may contain only lowercase letters, numbers and single hyphens.' ),
+		'error.publish_name' => array( 'de' => 'Gib vor der Veröffentlichung einen Namen oder ein Unternehmen ein.', 'en' => 'Enter a name or organization before publishing.' ),
+		'error.links_limit' => array( 'de' => 'Maximal 20 Zusatzlinks pro Karte.', 'en' => 'A card can have at most 20 additional links.' ),
+		'error.link' => array( 'de' => 'Ein Zusatzlink benötigt eine gemeinsame URL und mindestens eine Sprachbeschriftung. Leere die Zeile vollständig oder nutze „Link entfernen“.', 'en' => 'An additional link requires a shared URL and at least one language label. Clear the entire row or use “Remove link”.' ),
+		'error.permission' => array( 'de' => 'Du darfst diesen Kontakt nicht bearbeiten.', 'en' => 'You are not allowed to edit this contact.' ),
+		'error.conflict' => array( 'de' => 'Der Kontakt wurde in einem anderen Tab geändert. Lade die Seite vor dem Speichern neu.', 'en' => 'The contact changed in another tab. Reload before saving.' ),
+		'error.save' => array( 'de' => 'Der Kontakt konnte nicht gespeichert werden. Bitte versuche es erneut.', 'en' => 'Could not save the contact. Please try again.' ),
+	);
+
+	public static function normalize( $locale ): string {
+		$locale = strtolower( str_replace( '_', '-', is_string( $locale ) ? trim( $locale ) : '' ) );
+		$base = explode( '-', $locale )[0] ?? '';
+		return isset( self::SUPPORTED[ $base ] ) ? $base : '';
+	}
+
+	public static function editor(): string {
+		$user_id = get_current_user_id();
+		$manual = $user_id ? self::normalize( get_user_meta( $user_id, self::USER_META, true ) ) : '';
+		if ( '' !== $manual ) {
+			return $manual;
+		}
+		$explicit = $user_id ? self::normalize( get_user_meta( $user_id, 'locale', true ) ) : '';
+		if ( '' !== $explicit ) {
+			return $explicit;
+		}
+		$site = self::normalize( get_locale() );
+		return '' !== $site ? $site : 'en';
+	}
+
+	public static function text( string $key, ?string $language = null ): string {
+		$language = self::normalize( $language ?? self::editor() ) ?: 'en';
+		return self::TEXT[ $key ][ $language ] ?? self::TEXT[ $key ]['en'] ?? $key;
+	}
+
+	public static function all( ?string $language = null ): array {
+		$out = array();
+		foreach ( array_keys( self::TEXT ) as $key ) {
+			$out[ $key ] = self::text( $key, $language );
+		}
+		return $out;
+	}
+}

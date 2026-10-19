@@ -4,7 +4,7 @@ Tags: business card, vcard, qr code, nfc, contact
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,7 +31,7 @@ The page URL stays the same after contact updates. Its URL name becomes permanen
 
 **Editor language**
 
-The CardFaro editor is currently available in German. Public contact pages can be viewed in German or English. Visitors can switch languages manually, and the page can select a language based on their browser settings. A bilingual German and English editor is planned for a future release; it is not available yet.
+The CardFaro editor is available in German and English. Its language follows a saved manual CardFaro choice, then a supported WordPress user language, then the site language, and otherwise English. The editor, live preview and public contact page can use different languages without changing one another.
 
 **NFC and printed cards**
 
@@ -75,7 +75,7 @@ No. Use an NFC writing app or compatible writer to store the contact-page URL on
 
 = Is the editor available in English? =
 
-Not yet. The editor is currently in German. Public contact pages support German and English, with browser-language selection and manual switching. A bilingual editor is planned for a future release.
+Yes. The editor, live preview and public contact page support German and English. The editor language is stored per WordPress user only after a manual choice and does not change the WordPress user language.
 
 = Does unpublishing delete my contact? =
 
@@ -89,6 +89,13 @@ No. The saved contact remains in the editor, but the public contact endpoint sto
 4. Contact-page QR code for NFC and printed business cards.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added a complete German and English editor with per-user language selection.
+* Added a shared live preview with an independent German/English switch.
+* Added up to 20 bilingual additional links with optional English destination URLs.
+* Made public pages, vCards, website and legal links use consistent language and URL rules.
+* Preserved stable public card URLs and vCard UIDs during the upgrade.
 
 = 1.0.1 =
 * Updated product and support information and expanded NFC setup guidance.

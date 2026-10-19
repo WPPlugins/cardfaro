@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Plugin {
 	public const OPTION = 'cardfaro_contact_v1';
-	public const VERSION = '1.0.1';
+	public const VERSION = '1.1.0';
 	private static string $file;
 
 	public static function boot( string $file ): void {
@@ -19,6 +19,7 @@ final class Plugin {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'adminAssets' ) );
 		add_action( 'admin_post_cardfaro_save', array( self::class, 'save' ) );
+		add_action( 'admin_post_cardfaro_editor_language', array( self::class, 'save_language' ) );
 	}
 
 	public static function activate(): void {
@@ -40,7 +41,7 @@ final class Plugin {
 		flush_rewrite_rules( false );
 	}
 
-	public static function record(): array {
+	private static function stored_record(): array {
 		$record = get_option( self::OPTION, null );
 		if ( null === $record ) {
 			add_option( self::OPTION, Record::defaults(), '', false );
@@ -50,6 +51,10 @@ final class Plugin {
 			throw new \RuntimeException( 'Invalid CardFaro contact storage.' );
 		}
 		return $record;
+	}
+
+	public static function record(): array {
+		return array_replace( Record::defaults(), self::stored_record() );
 	}
 
 	public static function routes(): void {
@@ -91,16 +96,22 @@ final class Plugin {
 
 	public static function localized( array $record, string $lang ): array {
 		foreach ( array( 'role', 'note', 'slogan1', 'slogan2' ) as $key ) {
-			if ( 'en' === $lang && '' !== $record[ $key . '_en' ] ) {
+			$record[ $key ] = 'en' === $lang ? ( $record[ $key . '_en' ] ?? '' ) : ( $record[ $key ] ?? '' );
+		}
+		foreach ( array( 'website', 'privacy', 'legal' ) as $key ) {
+			if ( 'en' === $lang && '' !== ( $record[ $key . '_en' ] ?? '' ) ) {
 				$record[ $key ] = $record[ $key . '_en' ];
 			}
 		}
-		$defaults = 'de' === $lang ? array( 'Ein Kontakt.', 'Viele Möglichkeiten.' ) : array( 'One contact.', 'Many possibilities.' );
-		foreach ( array( 'slogan1', 'slogan2' ) as $index => $key ) {
-			if ( '' === $record[ $key ] ) {
-				$record[ $key ] = $defaults[ $index ];
+		$links = array();
+		foreach ( $record['links'] ?? array() as $link ) {
+			$label = 'en' === $lang ? ( $link['label_en'] ?? '' ) : ( $link['label'] ?? '' );
+			if ( '' === $label ) {
+				continue;
 			}
+			$links[] = array( 'label' => $label, 'url' => ( 'en' === $lang && '' !== ( $link['url_en'] ?? '' ) ) ? $link['url_en'] : $link['url'] );
 		}
+		$record['links'] = $links;
 		return $record;
 	}
 
@@ -113,8 +124,11 @@ final class Plugin {
 			return;
 		}
 		wp_enqueue_media();
+		wp_enqueue_style( 'cardfaro-card', plugins_url( 'assets/card.css', self::$file ), array(), self::VERSION );
 		wp_enqueue_style( 'cardfaro-editor', plugins_url( 'assets/editor.css', self::$file ), array(), self::VERSION );
-		wp_enqueue_script( 'cardfaro-editor', plugins_url( 'assets/editor.js', self::$file ), array(), self::VERSION, true );
+		wp_enqueue_script( 'cardfaro-core', plugins_url( 'assets/core.js', self::$file ), array(), self::VERSION, true );
+		wp_enqueue_script( 'cardfaro-editor', plugins_url( 'assets/editor.js', self::$file ), array( 'cardfaro-core' ), self::VERSION, true );
+		wp_localize_script( 'cardfaro-editor', 'CardFaroEditor', array( 'language' => Language::editor(), 'texts' => Language::all(), 'record' => self::record(), 'base' => self::base_url(), 'photo' => self::record()['photo_id'] ? ( wp_get_attachment_image_url( self::record()['photo_id'], 'medium' ) ?: '' ) : '', 'logo' => self::record()['logo_id'] ? ( wp_get_attachment_image_url( self::record()['logo_id'], 'medium' ) ?: '' ) : '' ) );
 	}
 
 	public static function editor(): void {
@@ -122,20 +136,37 @@ final class Plugin {
 			wp_die( esc_html__( 'You are not allowed to edit this contact.', 'cardfaro' ), '', array( 'response' => 403 ) );
 		}
 		$record = self::record();
+		$lang = Language::editor();
+		$t = static fn( string $key ): string => Language::text( $key, $lang );
 		include __DIR__ . '/../views/editor.php';
+	}
+
+	public static function save_language(): void {
+		if ( 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) || ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html( Language::text( 'error.permission' ) ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'cardfaro_editor_language' );
+		$language = Language::normalize( isset( $_POST['language'] ) && is_string( $_POST['language'] ) ? sanitize_text_field( wp_unslash( $_POST['language'] ) ) : '' );
+		if ( '' === $language ) {
+			wp_die( esc_html( Language::text( 'error.text' ) ), '', array( 'response' => 400 ) );
+		}
+		update_user_meta( get_current_user_id(), Language::USER_META, $language );
+		wp_safe_redirect( admin_url( 'admin.php?page=cardfaro' ), 303 );
+		exit;
 	}
 
 	public static function save(): void {
 		if ( 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) || ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to edit this contact.', 'cardfaro' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html( Language::text( 'error.permission' ) ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'cardfaro_save' );
 		// Fields are checked for scalar types and sanitized in Record::clean after unslashing.
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Dedicated field validator below.
 		$input = wp_unslash( $_POST );
-		$old = self::record();
+		$stored = self::stored_record();
+		$old = array_replace( Record::defaults(), $stored );
 		if ( ! isset( $input['revision'] ) || ! is_string( $input['revision'] ) || $input['revision'] !== (string) $old['revision'] ) {
-			wp_die( esc_html__( 'The contact changed in another tab. Reload before saving.', 'cardfaro' ), '', array( 'response' => 409, 'back_link' => true ) );
+			wp_die( esc_html( Language::text( 'error.conflict' ) ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
 		try {
 			$new = Record::clean( $input, $old );
@@ -144,12 +175,12 @@ final class Plugin {
 		}
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Atomic compare-and-swap prevents lost updates.
-		$affected = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND BINARY option_value = %s", maybe_serialize( $new ), self::OPTION, maybe_serialize( $old ) ) );
+		$affected = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND BINARY option_value = %s", maybe_serialize( $new ), self::OPTION, maybe_serialize( $stored ) ) );
 		if ( false === $affected ) {
-			wp_die( esc_html__( 'Could not save the contact. Please try again.', 'cardfaro' ), '', array( 'response' => 503, 'back_link' => true ) );
+			wp_die( esc_html( Language::text( 'error.save' ) ), '', array( 'response' => 503, 'back_link' => true ) );
 		}
 		if ( 1 !== $affected ) {
-			wp_die( esc_html__( 'The contact changed in another tab. Reload before saving.', 'cardfaro' ), '', array( 'response' => 409, 'back_link' => true ) );
+			wp_die( esc_html( Language::text( 'error.conflict' ) ), '', array( 'response' => 409, 'back_link' => true ) );
 		}
 		wp_cache_delete( self::OPTION, 'options' );
 		wp_cache_delete( 'alloptions', 'options' );

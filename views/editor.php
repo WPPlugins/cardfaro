@@ -1,72 +1,39 @@
 <?php
-/** Single-contact editor, included only after a capability check. */
+/** Single-contact bilingual editor, included only after a capability check. */
 namespace CardFaro;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+$e = static fn( string $key ): string => esc_html( $t( $key ) );
 ?>
-<div class="wrap cardfaro-editor">
-	<h1><?php esc_html_e( 'Your digital business card', 'cardfaro' ); ?></h1>
-	<p><?php esc_html_e( 'Update your contact page here. Share its URL using an NFC tag or a printed QR code.', 'cardfaro' ); ?></p>
-	<?php if ( $record['published'] ) : ?>
-	<p><a class="button" href="<?php echo esc_url( Plugin::public_url( $record ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Open contact page', 'cardfaro' ); ?></a></p>
-	<?php endif; ?>
-	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-		<?php wp_nonce_field( 'cardfaro_save' ); ?>
-		<input type="hidden" name="action" value="cardfaro_save">
-		<input type="hidden" name="revision" value="<?php echo esc_attr( (string) $record['revision'] ); ?>">
-		<div class="cardfaro-panel">
-			<h2><?php esc_html_e( 'Contact details', 'cardfaro' ); ?></h2>
-			<div class="cardfaro-grid">
-			<?php
-			$cardfaro_labels = array(
-				'first' => __( 'First name', 'cardfaro' ), 'last' => __( 'Last name', 'cardfaro' ), 'organization' => __( 'Organization', 'cardfaro' ),
-				'role' => __( 'Role / job title', 'cardfaro' ), 'role_en' => __( 'Role / job title in English', 'cardfaro' ), 'email' => __( 'Email', 'cardfaro' ),
-				'mobile' => __( 'Mobile', 'cardfaro' ), 'phone' => __( 'Phone', 'cardfaro' ), 'website' => __( 'Website', 'cardfaro' ),
-				'street' => __( 'Street', 'cardfaro' ), 'postal' => __( 'Postal code', 'cardfaro' ), 'city' => __( 'City', 'cardfaro' ),
-				'region' => __( 'Region', 'cardfaro' ), 'country' => __( 'Country', 'cardfaro' ),
-			);
-			foreach ( $cardfaro_labels as $cardfaro_key => $cardfaro_label ) :
-				$type = 'email' === $cardfaro_key ? 'email' : ( 'website' === $cardfaro_key ? 'url' : 'text' );
-				?>
-				<label><?php echo esc_html( $cardfaro_label ); ?><input type="<?php echo esc_attr( $type ); ?>" name="<?php echo esc_attr( $cardfaro_key ); ?>" maxlength="1000" value="<?php echo esc_attr( $record[ $cardfaro_key ] ); ?>"></label>
-			<?php endforeach; ?>
-			</div>
-			<?php foreach ( array( 'note' => __( 'Short introduction', 'cardfaro' ), 'note_en' => __( 'Short introduction in English', 'cardfaro' ) ) as $cardfaro_key => $cardfaro_label ) : ?>
-			<label><?php echo esc_html( $cardfaro_label ); ?><textarea name="<?php echo esc_attr( $cardfaro_key ); ?>" rows="3" maxlength="1000"><?php echo esc_textarea( $record[ $cardfaro_key ] ); ?></textarea></label>
-			<?php endforeach; ?>
-		</div>
-		<div class="cardfaro-panel">
-			<h2><?php esc_html_e( 'Appearance', 'cardfaro' ); ?></h2>
-			<div class="cardfaro-grid">
-			<?php foreach ( array( 'brand' => __( 'Brand text', 'cardfaro' ), 'slogan1' => __( 'Slogan, first line', 'cardfaro' ), 'slogan2' => __( 'Slogan, second line', 'cardfaro' ), 'slogan1_en' => __( 'English slogan, first line', 'cardfaro' ), 'slogan2_en' => __( 'English slogan, second line', 'cardfaro' ) ) as $cardfaro_key => $cardfaro_label ) : ?>
-			<label><?php echo esc_html( $cardfaro_label ); ?><input name="<?php echo esc_attr( $cardfaro_key ); ?>" value="<?php echo esc_attr( $record[ $cardfaro_key ] ); ?>" maxlength="1000"></label>
-			<?php endforeach; ?>
-			<?php foreach ( array( 'accent' => __( 'Accent color', 'cardfaro' ), 'ink' => __( 'Text color', 'cardfaro' ) ) as $cardfaro_key => $cardfaro_label ) : ?>
-			<label><?php echo esc_html( $cardfaro_label ); ?><input type="color" name="<?php echo esc_attr( $cardfaro_key ); ?>" value="<?php echo esc_attr( $record[ $cardfaro_key ] ); ?>"></label>
-			<?php endforeach; ?>
-			</div>
-			<?php foreach ( array( 'photo_id' => __( 'Portrait image', 'cardfaro' ), 'logo_id' => __( 'Logo image', 'cardfaro' ) ) as $cardfaro_key => $cardfaro_label ) : ?>
-			<div class="cardfaro-media"><strong><?php echo esc_html( $cardfaro_label ); ?></strong>
-			<input type="hidden" id="<?php echo esc_attr( 'cardfaro-' . $cardfaro_key ); ?>" name="<?php echo esc_attr( $cardfaro_key ); ?>" value="<?php echo esc_attr( (string) $record[ $cardfaro_key ] ); ?>">
-			<span data-cardfaro-media-status="<?php echo esc_attr( $cardfaro_key ); ?>"><?php echo $record[ $cardfaro_key ] ? esc_html__( 'Image selected', 'cardfaro' ) : esc_html__( 'No image selected', 'cardfaro' ); ?></span>
-			<button type="button" class="button cardfaro-media-choose" data-field="<?php echo esc_attr( $cardfaro_key ); ?>"><?php esc_html_e( 'Choose image', 'cardfaro' ); ?></button>
-			<button type="button" class="button cardfaro-media-clear" data-field="<?php echo esc_attr( $cardfaro_key ); ?>"><?php esc_html_e( 'Remove image', 'cardfaro' ); ?></button></div>
-			<?php endforeach; ?>
-		</div>
-		<div class="cardfaro-panel">
-			<h2><?php esc_html_e( 'Publication and links', 'cardfaro' ); ?></h2>
-			<p><?php esc_html_e( 'The URL name becomes permanent when you first publish, so printed QR codes and NFC tags keep working. You can continue changing all contact details.', 'cardfaro' ); ?></p>
-			<label><?php esc_html_e( 'URL name', 'cardfaro' ); ?><input name="slug" value="<?php echo esc_attr( $record['slug'] ); ?>" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" required <?php wp_readonly( $record['slug_locked'] ); ?>></label>
-			<div class="cardfaro-grid">
-			<?php foreach ( array( 'privacy' => __( 'Privacy policy URL', 'cardfaro' ), 'legal' => __( 'Legal notice URL', 'cardfaro' ) ) as $cardfaro_key => $cardfaro_label ) : ?>
-			<label><?php echo esc_html( $cardfaro_label ); ?><input type="url" name="<?php echo esc_attr( $cardfaro_key ); ?>" value="<?php echo esc_attr( $record[ $cardfaro_key ] ); ?>" maxlength="2000"></label>
-			<?php endforeach; ?>
-			</div>
-			<p><label><input type="checkbox" name="published" value="1" <?php checked( $record['published'] ); ?>> <?php esc_html_e( 'Make this contact page public', 'cardfaro' ); ?></label></p>
-			<p><?php esc_html_e( 'Published contact details are accessible to anyone who knows the URL. The page requests no indexing, but this is not access protection.', 'cardfaro' ); ?></p>
-		</div>
-		<?php submit_button( __( 'Save contact', 'cardfaro' ) ); ?>
+<div class="wrap cardfaro-editor" lang="<?php echo esc_attr( $lang ); ?>">
+	<div class="cardfaro-editor-head">
+		<div><h1><?php echo $e( 'editor.title' ); ?></h1><p><?php echo $e( 'editor.intro' ); ?></p></div>
+		<form class="cardfaro-language" id="cardfaro-language-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'cardfaro_editor_language' ); ?><input type="hidden" name="action" value="cardfaro_editor_language">
+			<label><?php echo $e( 'editor.language' ); ?><select name="language" aria-describedby="cardfaro-language-help"><?php foreach ( Language::SUPPORTED as $code => $label ) : ?><option value="<?php echo esc_attr( $code ); ?>" <?php selected( $lang, $code ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
+			<button class="button" type="submit"><?php echo $e( 'editor.apply_language' ); ?></button><p id="cardfaro-language-help"><?php echo $e( 'editor.language_help' ); ?></p>
+		</form>
+	</div>
+	<?php if ( isset( $_GET['saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only redirect flag. ?><div class="notice notice-success"><p><?php echo $e( 'editor.saved' ); ?></p></div><?php endif; ?>
+	<?php if ( $record['published'] ) : ?><p><a class="button" href="<?php echo esc_url( Plugin::public_url( $record ) ); ?>" target="_blank" rel="noopener"><?php echo $e( 'editor.open' ); ?></a></p><?php endif; ?>
+	<div class="cardfaro-editor-layout">
+	<form id="cardfaro-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<?php wp_nonce_field( 'cardfaro_save' ); ?><input type="hidden" name="action" value="cardfaro_save"><input type="hidden" name="revision" value="<?php echo esc_attr( (string) $record['revision'] ); ?>">
+		<div class="cardfaro-panel"><h2><?php echo $e( 'editor.contact' ); ?></h2><div class="cardfaro-grid">
+		<?php foreach ( array( 'first', 'last', 'organization', 'email', 'mobile', 'phone', 'street', 'postal', 'city', 'region', 'country' ) as $key ) : $type = 'email' === $key ? 'email' : 'text'; ?><label><?php echo $e( 'field.' . $key ); ?><input type="<?php echo esc_attr( $type ); ?>" name="<?php echo esc_attr( $key ); ?>" maxlength="1000" value="<?php echo esc_attr( $record[ $key ] ); ?>"></label><?php endforeach; ?>
+		</div></div>
+		<div class="cardfaro-panel cardfaro-language-content"><h2><?php echo $e( 'editor.content_de' ); ?></h2><div class="cardfaro-grid"><label><?php echo $e( 'field.role' ); ?><input name="role" value="<?php echo esc_attr( $record['role'] ); ?>"></label><label><?php echo $e( 'field.slogan1' ); ?><input name="slogan1" maxlength="80" value="<?php echo esc_attr( $record['slogan1'] ); ?>"></label><label><?php echo $e( 'field.slogan2' ); ?><input name="slogan2" maxlength="80" value="<?php echo esc_attr( $record['slogan2'] ); ?>"></label></div><label><?php echo $e( 'field.note' ); ?><textarea name="note" rows="3" maxlength="4000"><?php echo esc_textarea( $record['note'] ); ?></textarea></label></div>
+		<div class="cardfaro-panel cardfaro-language-content" lang="en"><h2><?php echo $e( 'editor.content_en' ); ?></h2><p><?php echo $e( 'help.empty_translation' ); ?></p><div class="cardfaro-grid"><label><?php echo $e( 'field.role' ); ?><input name="role_en" value="<?php echo esc_attr( $record['role_en'] ); ?>"></label><label><?php echo $e( 'field.slogan1' ); ?><input name="slogan1_en" maxlength="80" value="<?php echo esc_attr( $record['slogan1_en'] ); ?>"></label><label><?php echo $e( 'field.slogan2' ); ?><input name="slogan2_en" maxlength="80" value="<?php echo esc_attr( $record['slogan2_en'] ); ?>"></label></div><label><?php echo $e( 'field.note' ); ?><textarea name="note_en" rows="3" maxlength="4000"><?php echo esc_textarea( $record['note_en'] ); ?></textarea></label></div>
+		<div class="cardfaro-panel"><h2><?php echo $e( 'editor.appearance' ); ?></h2><div class="cardfaro-grid"><label><?php echo $e( 'field.brand' ); ?><input name="brand" value="<?php echo esc_attr( $record['brand'] ); ?>"></label><label><?php echo $e( 'field.accent' ); ?><input type="color" name="accent" value="<?php echo esc_attr( $record['accent'] ); ?>"></label><label><?php echo $e( 'field.ink' ); ?><input type="color" name="ink" value="<?php echo esc_attr( $record['ink'] ); ?>"></label></div>
+		<?php foreach ( array( 'photo_id' => 'field.portrait', 'logo_id' => 'field.logo' ) as $key => $label ) : ?><div class="cardfaro-media"><strong><?php echo $e( $label ); ?></strong><input type="hidden" id="cardfaro-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( (string) $record[ $key ] ); ?>"><span data-cardfaro-media-status="<?php echo esc_attr( $key ); ?>"><?php echo $e( $record[ $key ] ? 'media.selected' : 'media.none' ); ?></span><button type="button" class="button cardfaro-media-choose" data-field="<?php echo esc_attr( $key ); ?>"><?php echo $e( 'media.choose' ); ?></button><button type="button" class="button cardfaro-media-clear" data-field="<?php echo esc_attr( $key ); ?>"><?php echo $e( 'media.remove' ); ?></button></div><?php endforeach; ?></div>
+		<div class="cardfaro-panel"><h2><?php echo $e( 'editor.links' ); ?></h2><p><?php echo $e( 'help.slug' ); ?></p><label><?php echo $e( 'field.slug' ); ?><input name="slug" value="<?php echo esc_attr( $record['slug'] ); ?>" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" required <?php wp_readonly( $record['slug_locked'] ); ?>></label>
+		<div class="cardfaro-grid"><label><?php echo $e( 'field.website' ); ?><input type="url" name="website" value="<?php echo esc_attr( $record['website'] ); ?>"></label><label><?php echo $e( 'field.website_en' ); ?><input type="url" name="website_en" value="<?php echo esc_attr( $record['website_en'] ); ?>"></label><label><?php echo $e( 'field.privacy' ); ?><input type="url" name="privacy" value="<?php echo esc_attr( $record['privacy'] ); ?>"></label><label><?php echo $e( 'field.privacy_en' ); ?><input type="url" name="privacy_en" value="<?php echo esc_attr( $record['privacy_en'] ); ?>"></label><label><?php echo $e( 'field.legal' ); ?><input type="url" name="legal" value="<?php echo esc_attr( $record['legal'] ); ?>"></label><label><?php echo $e( 'field.legal_en' ); ?><input type="url" name="legal_en" value="<?php echo esc_attr( $record['legal_en'] ); ?>"></label></div>
+		<div class="cardfaro-links-head"><h3><?php echo $e( 'editor.extra_links' ); ?></h3><button type="button" class="button" id="cardfaro-add-link"><?php echo $e( 'editor.add_link' ); ?></button></div><p><?php echo $e( 'help.extra_links' ); ?></p><div id="cardfaro-links"><?php foreach ( $record['links'] as $i => $link ) : ?><div class="cardfaro-link-row" data-link-row><input name="links[<?php echo esc_attr( (string) $i ); ?>][label]" value="<?php echo esc_attr( $link['label'] ); ?>" placeholder="<?php echo $e( 'field.link_label_de' ); ?>"><input name="links[<?php echo esc_attr( (string) $i ); ?>][label_en]" value="<?php echo esc_attr( $link['label_en'] ); ?>" placeholder="<?php echo $e( 'field.link_label_en' ); ?>"><input type="url" name="links[<?php echo esc_attr( (string) $i ); ?>][url]" value="<?php echo esc_attr( $link['url'] ); ?>" placeholder="<?php echo $e( 'field.link_url' ); ?>"><input type="url" name="links[<?php echo esc_attr( (string) $i ); ?>][url_en]" value="<?php echo esc_attr( $link['url_en'] ?? '' ); ?>" placeholder="<?php echo $e( 'field.link_url_en' ); ?>"><button type="button" class="button button-link-delete" data-remove-link><?php echo $e( 'action.remove_link' ); ?></button></div><?php endforeach; ?></div>
+		<p><label><input type="checkbox" name="published" value="1" <?php checked( $record['published'] ); ?>> <?php echo $e( 'editor.publish' ); ?></label></p><p><?php echo $e( 'editor.public_warning' ); ?></p></div>
+		<?php submit_button( $t( 'editor.save' ) ); ?>
 	</form>
+	<aside class="cardfaro-preview"><div class="cardfaro-preview-head"><h2><?php echo $e( 'editor.preview' ); ?></h2><div role="group" aria-label="DE / EN"><button type="button" class="button active" data-preview-language="de">DE</button><button type="button" class="button" data-preview-language="en">EN</button></div></div><p><?php echo $e( 'editor.preview_help' ); ?></p><button type="button" class="button" id="cardfaro-export-vcard"><?php echo $e( 'editor.export_vcard' ); ?></button><span id="cardfaro-preview-status" role="status" aria-live="polite"></span><div id="cardfaro-preview"></div></aside>
+	</div>
 </div>

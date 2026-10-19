@@ -1,19 +1,22 @@
 'use strict';
-document.querySelectorAll('.cardfaro-media-choose').forEach(button => {
-    button.addEventListener('click', () => {
-        const field = button.dataset.field;
-        const picker = wp.media({multiple: false, library: {type: 'image'}});
-        picker.on('select', () => {
-            const image = picker.state().get('selection').first().toJSON();
-            document.getElementById('cardfaro-' + field).value = String(image.id);
-            document.querySelector('[data-cardfaro-media-status="' + field + '"]').textContent = image.title || image.filename;
-        });
-        picker.open();
-    });
-});
-document.querySelectorAll('.cardfaro-media-clear').forEach(button => {
-    button.addEventListener('click', () => {
-        document.getElementById('cardfaro-' + button.dataset.field).value = '0';
-        document.querySelector('[data-cardfaro-media-status="' + button.dataset.field + '"]').textContent = '—';
-    });
-});
+(() => {
+    const cfg = window.CardFaroEditor, form = document.querySelector('#cardfaro-form'), links = document.querySelector('#cardfaro-links'), preview = document.querySelector('#cardfaro-preview');
+    if (!cfg || !form || !preview || !window.CardFaroCore) return;
+    let previewLanguage = 'de'; const images = {photo: cfg.photo || '', logo: cfg.logo || ''};
+    const text = key => cfg.texts[key] || key, escape = window.CardFaroCore.esc;
+    function record() { const data = new FormData(form), out = {...cfg.record}; for (const key of ['first','last','organization','role','role_en','email','mobile','phone','website','website_en','street','postal','city','region','country','note','note_en','brand','slogan1','slogan2','slogan1_en','slogan2_en','privacy','privacy_en','legal','legal_en','slug','accent','ink']) out[key] = String(data.get(key) || ''); out.published = data.get('published') === '1'; out.photo = images.photo; out.logo = images.logo; out.links = []; links.querySelectorAll('[data-link-row]').forEach(row => out.links.push(Object.fromEntries(['label','label_en','url','url_en'].map(key => [key, row.querySelector(`[data-prop="${key}"]`)?.value || ''])))); return out; }
+    function render() { preview.innerHTML = window.CardFaroCore.markup(record(), previewLanguage); }
+    function reindex() { links.querySelectorAll('[data-link-row]').forEach((row, index) => row.querySelectorAll('[data-prop]').forEach(input => input.name = `links[${index}][${input.dataset.prop}]`)); }
+    function row(values = {}) { const element = document.createElement('div'); element.className = 'cardfaro-link-row'; element.dataset.linkRow = ''; element.innerHTML = `<input data-prop="label" value="${escape(values.label || '')}" placeholder="${escape(text('field.link_label_de'))}"><input data-prop="label_en" value="${escape(values.label_en || '')}" placeholder="${escape(text('field.link_label_en'))}"><input type="url" data-prop="url" value="${escape(values.url || '')}" placeholder="${escape(text('field.link_url'))}"><input type="url" data-prop="url_en" value="${escape(values.url_en || '')}" placeholder="${escape(text('field.link_url_en'))}"><button type="button" class="button button-link-delete" data-remove-link>${escape(text('action.remove_link'))}</button>`; links.append(element); reindex(); return element; }
+    links.querySelectorAll('[data-link-row]').forEach(existing => existing.querySelectorAll('input').forEach((input, index) => input.dataset.prop = ['label','label_en','url','url_en'][index])); reindex();
+    document.querySelector('#cardfaro-add-link').addEventListener('click', () => { if (links.children.length >= 20) { alert(text('error.links_limit')); return; } row().querySelector('input').focus(); render(); });
+    links.addEventListener('click', event => { if (event.target.matches('[data-remove-link]')) { event.target.closest('[data-link-row]').remove(); reindex(); render(); } });
+    form.addEventListener('input', render); form.addEventListener('change', render);
+    const languageForm = document.querySelector('#cardfaro-language-form'), languageSelect = languageForm?.querySelector('select[name="language"]');
+    languageSelect?.addEventListener('change', () => { languageForm.setAttribute('aria-busy', 'true'); languageForm.querySelector('button[type="submit"]').disabled = true; languageForm.requestSubmit(); });
+    document.querySelectorAll('[data-preview-language]').forEach(button => button.addEventListener('click', () => { previewLanguage = button.dataset.previewLanguage; document.querySelectorAll('[data-preview-language]').forEach(item => item.classList.toggle('active', item === button)); render(); }));
+    document.querySelector('#cardfaro-export-vcard').addEventListener('click', () => { const value = window.CardFaroCore.vcard(record(), previewLanguage), href = URL.createObjectURL(new Blob([value], {type: 'text/vcard;charset=utf-8'})), anchor = document.createElement('a'); anchor.href = href; anchor.download = (record().slug || 'contact') + '-contact.vcf'; anchor.click(); setTimeout(() => URL.revokeObjectURL(href), 1000); document.querySelector('#cardfaro-preview-status').textContent = text('editor.vcard_saved'); });
+    document.querySelectorAll('.cardfaro-media-choose').forEach(button => button.addEventListener('click', () => { const field = button.dataset.field, picker = wp.media({multiple: false, library: {type: 'image'}}); picker.on('select', () => { const image = picker.state().get('selection').first().toJSON(); document.querySelector('#cardfaro-' + field).value = String(image.id); document.querySelector(`[data-cardfaro-media-status="${field}"]`).textContent = image.title || image.filename; images[field === 'photo_id' ? 'photo' : 'logo'] = image.sizes?.medium?.url || image.url || ''; render(); }); picker.open(); }));
+    document.querySelectorAll('.cardfaro-media-clear').forEach(button => button.addEventListener('click', () => { const field = button.dataset.field; document.querySelector('#cardfaro-' + field).value = '0'; document.querySelector(`[data-cardfaro-media-status="${field}"]`).textContent = text('media.none'); images[field === 'photo_id' ? 'photo' : 'logo'] = ''; render(); }));
+    render();
+})();
