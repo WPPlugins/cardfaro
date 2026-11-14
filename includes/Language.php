@@ -33,6 +33,20 @@ final class Language {
 		'editor.vcard_saved' => array( 'de' => 'vCard heruntergeladen.', 'en' => 'vCard downloaded.' ),
 		'editor.publish' => array( 'de' => 'Kontaktseite öffentlich anzeigen', 'en' => 'Make this contact page public' ),
 		'editor.public_warning' => array( 'de' => 'Veröffentlichte Daten sind für alle Personen mit der Adresse erreichbar. Die Bitte an Suchmaschinen, die Seite nicht aufzunehmen, ist kein Zugriffsschutz.', 'en' => 'Published details are accessible to anyone who knows the address. Asking search engines not to index the page is not access protection.' ),
+		'editor.visibility' => array( 'de' => 'Sichtbarkeit', 'en' => 'Visibility' ),
+		'visibility.public' => array( 'de' => 'Öffentlich', 'en' => 'Public' ),
+		'visibility.noindex' => array( 'de' => 'Nicht indexieren (Standard)', 'en' => 'Do not index (default)' ),
+		'visibility.protected' => array( 'de' => 'Eingeschränkter Zugriff', 'en' => 'Restricted access' ),
+		'access.title' => array( 'de' => 'Geschützter Zugriff', 'en' => 'Protected access' ),
+		'access.code' => array( 'de' => 'Manueller Freigabecode', 'en' => 'Manual access code' ),
+		'access.link' => array( 'de' => 'Geschützter NFC-/QR-Link', 'en' => 'Protected NFC/QR link' ),
+		'access.generate' => array( 'de' => 'Zugang erzeugen', 'en' => 'Generate access' ),
+		'access.rotate' => array( 'de' => 'Schlüssel und Code zurücksetzen', 'en' => 'Reset key and code' ),
+		'access.copy' => array( 'de' => 'Link kopieren', 'en' => 'Copy link' ),
+		'access.qr' => array( 'de' => 'QR-Code herunterladen', 'en' => 'Download QR code' ),
+		'access.configured' => array( 'de' => 'Der Zugang ist eingerichtet. Der Schlüssel wird nicht im Klartext gespeichert; für einen neuen Link muss er zurückgesetzt werden.', 'en' => 'Access is configured. The key is not stored in plain text; reset it to obtain a new link.' ),
+		'access.rotation_warning' => array( 'de' => 'Beim Zurücksetzen verlieren bisherige Browser-Freischaltungen, NFC-Tags und gedruckte QR-Codes ihre Gültigkeit.', 'en' => 'Resetting invalidates existing browser grants, NFC tags and printed QR codes.' ),
+		'access.media_warning' => array( 'de' => 'Porträt und Logo werden nach der Freischaltung auf der geschützten Karte angezeigt. Dateien in der WordPress-Mediathek bleiben jedoch unabhängig vom Kartenschutz über ihre direkte URL öffentlich erreichbar. Entferne sie aus der Mediathek, wenn sie nicht öffentlich auffindbar sein sollen.', 'en' => 'Portrait and logo are displayed after the protected card is unlocked. Files in the WordPress Media Library remain publicly accessible through their direct URL independently of card protection. Remove them from the Media Library if they must not be publicly discoverable.' ),
 		'field.first' => array( 'de' => 'Vorname', 'en' => 'First name' ),
 		'field.last' => array( 'de' => 'Nachname', 'en' => 'Last name' ),
 		'field.organization' => array( 'de' => 'Unternehmen', 'en' => 'Organization' ),
@@ -84,6 +98,7 @@ final class Language {
 		'error.permission' => array( 'de' => 'Du darfst diesen Kontakt nicht bearbeiten.', 'en' => 'You are not allowed to edit this contact.' ),
 		'error.conflict' => array( 'de' => 'Der Kontakt wurde in einem anderen Tab geändert. Lade die Seite vor dem Speichern neu.', 'en' => 'The contact changed in another tab. Reload before saving.' ),
 		'error.save' => array( 'de' => 'Der Kontakt konnte nicht gespeichert werden. Bitte versuche es erneut.', 'en' => 'Could not save the contact. Please try again.' ),
+		'error.access_secret' => array( 'de' => 'Ungültiger Zugangsschlüssel oder Freigabecode. Bitte neu erzeugen.', 'en' => 'Invalid access key or access code. Generate new credentials.' ),
 	);
 
 	public static function normalize( $locale ): string {

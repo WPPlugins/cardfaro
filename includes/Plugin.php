@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Plugin {
 	public const OPTION = 'cardfaro_contact_v1';
-	public const VERSION = '1.1.0';
+	public const VERSION = '1.2.3';
 	private static string $file;
 
 	public static function boot( string $file ): void {
@@ -116,7 +116,7 @@ final class Plugin {
 	}
 
 	public static function menu(): void {
-		add_menu_page( 'CardFaro', 'CardFaro', 'manage_options', 'cardfaro', array( self::class, 'editor' ), 'dashicons-id-alt', 58 );
+		add_menu_page( 'CardFaro', 'CardFaro', 'manage_options', 'cardfaro', array( self::class, 'editor' ), plugins_url( 'assets/cardfaro-mark.svg', self::$file ), 58 );
 	}
 
 	public static function adminAssets( string $hook ): void {
@@ -127,8 +127,10 @@ final class Plugin {
 		wp_enqueue_style( 'cardfaro-card', plugins_url( 'assets/card.css', self::$file ), array(), self::VERSION );
 		wp_enqueue_style( 'cardfaro-editor', plugins_url( 'assets/editor.css', self::$file ), array(), self::VERSION );
 		wp_enqueue_script( 'cardfaro-core', plugins_url( 'assets/core.js', self::$file ), array(), self::VERSION, true );
-		wp_enqueue_script( 'cardfaro-editor', plugins_url( 'assets/editor.js', self::$file ), array( 'cardfaro-core' ), self::VERSION, true );
-		wp_localize_script( 'cardfaro-editor', 'CardFaroEditor', array( 'language' => Language::editor(), 'texts' => Language::all(), 'record' => self::record(), 'base' => self::base_url(), 'photo' => self::record()['photo_id'] ? ( wp_get_attachment_image_url( self::record()['photo_id'], 'medium' ) ?: '' ) : '', 'logo' => self::record()['logo_id'] ? ( wp_get_attachment_image_url( self::record()['logo_id'], 'medium' ) ?: '' ) : '' ) );
+		wp_enqueue_script( 'cardfaro-qr', plugins_url( 'assets/qrcodegen.js', self::$file ), array(), self::VERSION, true );
+		wp_enqueue_script( 'cardfaro-editor', plugins_url( 'assets/editor.js', self::$file ), array( 'cardfaro-core', 'cardfaro-qr' ), self::VERSION, true );
+		$record = self::record();
+		wp_localize_script( 'cardfaro-editor', 'CardFaroEditor', array( 'language' => Language::editor(), 'texts' => Language::all(), 'record' => Access::editor_record( $record ), 'base' => self::base_url(), 'photo' => $record['photo_id'] ? ( wp_get_attachment_image_url( $record['photo_id'], 'medium' ) ?: '' ) : '', 'logo' => $record['logo_id'] ? ( wp_get_attachment_image_url( $record['logo_id'], 'medium' ) ?: '' ) : '' ) );
 	}
 
 	public static function editor(): void {
@@ -196,15 +198,27 @@ final class Plugin {
 		}
 		$record = self::record();
 		$lang = self::language();
+		$visibility = Access::visibility( $record['visibility'] ?? 'noindex' );
 		nocache_headers();
 		header( 'Content-Language: ' . $lang );
 		header( 'Vary: Accept-Language' );
-		header( 'X-Robots-Tag: noindex, nofollow' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'Referrer-Policy: same-origin' );
 		if ( $slug !== $record['slug'] || ! $record['published'] ) {
 			status_header( 404 );
 			wp_die( esc_html__( 'This contact is not available.', 'cardfaro' ), '', array( 'response' => 404 ) );
+		}
+		$clean_url = self::public_url( $record, (bool) get_query_var( 'cardfaro_vcf' ) );
+		if ( 'protected' === $visibility ) {
+			Access::protected_headers();
+			$access_error = Access::authorize_request( $record, $clean_url );
+			if ( ! Access::has_grant( $record ) ) {
+				status_header( 200 );
+				include __DIR__ . '/../views/access.php';
+				exit;
+			}
+		} elseif ( 'noindex' === $visibility ) {
+			header( 'X-Robots-Tag: noindex, nofollow' );
 		}
 		$p = self::localized( $record, $lang );
 		if ( get_query_var( 'cardfaro_vcf' ) ) {
@@ -214,6 +228,7 @@ final class Plugin {
 			echo Record::vcard( $p );
 			exit;
 		}
+		// Media is shown after authorization, but WordPress attachment URLs remain public independently of CardFaro access control.
 		$p['photo'] = $p['photo_id'] ? ( wp_get_attachment_image_url( $p['photo_id'], 'medium' ) ?: '' ) : '';
 		$s = array( 'brand' => $p['brand'], 'logo' => $p['logo_id'] ? ( wp_get_attachment_image_url( $p['logo_id'], 'medium' ) ?: '' ) : '', 'accent' => $p['accent'], 'ink' => $p['ink'], 'privacy' => $p['privacy'], 'legal' => $p['legal'] );
 		wp_enqueue_style( 'cardfaro-card', plugins_url( 'assets/card.css', self::$file ), array(), self::VERSION );

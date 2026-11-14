@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 116" role="img" aria-label="CardFaro">
+  <title>CardFaro</title>
+  <defs>
+    <linearGradient id="cardfaro-blue" x1="0" y1="0" x2="0.5" y2="1"><stop stop-color="#06c2e8"/><stop offset="1" stop-color="#007bff"/></linearGradient>
+    <mask id="cardfaro-rear-gap" maskUnits="userSpaceOnUse" x="-4" y="-4" width="160" height="124"><rect x="-4" y="-4" width="160" height="124" fill="#fff"/><rect x="29" y="35" width="108" height="68" rx="9" transform="rotate(-7 83 69)" fill="#000" stroke="#000" stroke-width="7"/></mask>
+  </defs>
+  <g mask="url(#cardfaro-rear-gap)"><rect x="19" y="19" width="108" height="68" rx="9" transform="rotate(-22 73 53)" fill="url(#cardfaro-blue)"/></g>
+  <rect x="29" y="35" width="108" height="68" rx="9" transform="rotate(-7 83 69)" fill="#062243"/>
+  <g transform="rotate(-7 83 69)" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"><path d="M95.0148 64.5411a6 6 0 0 1 0 8.9178"/><path d="M99.6987 59.3391a13 13 0 0 1 0 19.3218"/><path d="M104.3826 54.1371a20 20 0 0 1 0 29.7258"/></g>
+</svg>

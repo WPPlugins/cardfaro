@@ -12,7 +12,7 @@ final class Record {
 
 	public static function defaults(): array {
 		$record = array_fill_keys( array_merge( self::TEXT_FIELDS, self::URL_FIELDS ), '' );
-		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'email' => '', 'photo_id' => 0, 'logo_id' => 0, 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
+		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'visibility' => 'noindex', 'access' => Access::defaults(), 'email' => '', 'photo_id' => 0, 'logo_id' => 0, 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
 	}
 
 	public static function clean( array $input, array $old ): array {
@@ -85,6 +85,9 @@ final class Record {
 			}
 			$new['links'][] = array( 'label' => $label, 'label_en' => $label_en, 'url' => esc_url_raw( $url, array( 'http', 'https' ) ), 'url_en' => esc_url_raw( $url_en, array( 'http', 'https' ) ) );
 		}
+		$protection        = Access::clean( $input, $old );
+		$new['visibility'] = $protection['visibility'];
+		$new['access']     = $protection['access'];
 		$new['slug_locked'] = $old['slug_locked'] || $new['published'];
 		$new['revision']   = $old['revision'] + 1;
 		$new['updated']    = gmdate( 'c' );
