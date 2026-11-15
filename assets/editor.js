@@ -3,8 +3,10 @@
     const cfg = window.CardFaroEditor, form = document.querySelector('#cardfaro-form'), links = document.querySelector('#cardfaro-links'), preview = document.querySelector('#cardfaro-preview');
     if (!cfg || !form || !preview || !window.CardFaroCore) return;
     let previewLanguage = 'de'; const images = {photo: cfg.photo || '', logo: cfg.logo || ''};
+    const pendingMediaDeletes = {photo: 0, logo: 0};
+    const mediaFields = {photo: {id: 'photo_id', url: 'photo_url'}, logo: {id: 'logo_id', url: 'logo_url'}};
     const text = key => cfg.texts[key] || key, escape = window.CardFaroCore.esc;
-    function record() { const data = new FormData(form), out = {...cfg.record}; for (const key of ['first','last','organization','role','role_en','email','mobile','phone','website','website_en','street','postal','city','region','country','note','note_en','brand','slogan1','slogan2','slogan1_en','slogan2_en','privacy','privacy_en','legal','legal_en','slug','accent','ink','visibility']) out[key] = String(data.get(key) || ''); out.published = data.get('published') === '1'; out.photo = out.visibility === 'protected' ? '' : images.photo; out.logo = out.visibility === 'protected' ? '' : images.logo; out.links = []; links.querySelectorAll('[data-link-row]').forEach(row => out.links.push(Object.fromEntries(['label','label_en','url','url_en'].map(key => [key, row.querySelector(`[data-prop="${key}"]`)?.value || ''])))); return out; }
+    function record() { const data = new FormData(form), out = {...cfg.record}; for (const key of ['first','last','organization','role','role_en','email','mobile','phone','website','website_en','street','postal','city','region','country','note','note_en','brand','slogan1','slogan2','slogan1_en','slogan2_en','privacy','privacy_en','legal','legal_en','slug','accent','ink','visibility','photo_id','logo_id','photo_url','logo_url']) out[key] = String(data.get(key) || ''); out.published = data.get('published') === '1'; out.photo = out.visibility === 'protected' ? '' : images.photo; out.logo = out.visibility === 'protected' ? '' : images.logo; out.links = []; links.querySelectorAll('[data-link-row]').forEach(row => out.links.push(Object.fromEntries(['label','label_en','url','url_en'].map(key => [key, row.querySelector(`[data-prop="${key}"]`)?.value || ''])))); return out; }
     function render() { preview.innerHTML = window.CardFaroCore.markup(record(), previewLanguage); }
     function reindex() { links.querySelectorAll('[data-link-row]').forEach((row, index) => row.querySelectorAll('[data-prop]').forEach(input => input.name = `links[${index}][${input.dataset.prop}]`)); }
     function row(values = {}) { const element = document.createElement('div'); element.className = 'cardfaro-link-row'; element.dataset.linkRow = ''; element.innerHTML = `<input data-prop="label" value="${escape(values.label || '')}" placeholder="${escape(text('field.link_label_de'))}"><input data-prop="label_en" value="${escape(values.label_en || '')}" placeholder="${escape(text('field.link_label_en'))}"><input type="url" data-prop="url" value="${escape(values.url || '')}" placeholder="${escape(text('field.link_url'))}"><input type="url" data-prop="url_en" value="${escape(values.url_en || '')}" placeholder="${escape(text('field.link_url_en'))}"><button type="button" class="button button-link-delete" data-remove-link>${escape(text('action.remove_link'))}</button>`; links.append(element); reindex(); return element; }
@@ -29,7 +31,77 @@
     languageSelect?.addEventListener('change', () => { languageForm.setAttribute('aria-busy', 'true'); languageForm.querySelector('button[type="submit"]').disabled = true; languageForm.requestSubmit(); });
     document.querySelectorAll('[data-preview-language]').forEach(button => button.addEventListener('click', () => { previewLanguage = button.dataset.previewLanguage; document.querySelectorAll('[data-preview-language]').forEach(item => item.classList.toggle('active', item === button)); render(); }));
     document.querySelector('#cardfaro-export-vcard').addEventListener('click', () => { const value = window.CardFaroCore.vcard(record(), previewLanguage), href = URL.createObjectURL(new Blob([value], {type: 'text/vcard;charset=utf-8'})), anchor = document.createElement('a'); anchor.href = href; anchor.download = (record().slug || 'contact') + '-contact.vcf'; anchor.click(); setTimeout(() => URL.revokeObjectURL(href), 1000); document.querySelector('#cardfaro-preview-status').textContent = text('editor.vcard_saved'); });
-    document.querySelectorAll('.cardfaro-media-choose').forEach(button => button.addEventListener('click', () => { const field = button.dataset.field, picker = wp.media({multiple: false, library: {type: 'image'}}); picker.on('select', () => { const image = picker.state().get('selection').first().toJSON(); document.querySelector('#cardfaro-' + field).value = String(image.id); document.querySelector(`[data-cardfaro-media-status="${field}"]`).textContent = image.title || image.filename; images[field === 'photo_id' ? 'photo' : 'logo'] = image.sizes?.medium?.url || image.url || ''; render(); }); picker.open(); }));
-    document.querySelectorAll('.cardfaro-media-clear').forEach(button => button.addEventListener('click', () => { const field = button.dataset.field; document.querySelector('#cardfaro-' + field).value = '0'; document.querySelector(`[data-cardfaro-media-status="${field}"]`).textContent = text('media.none'); images[field === 'photo_id' ? 'photo' : 'logo'] = ''; render(); }));
+    function mediaInputs(kind) {
+        const map = mediaFields[kind];
+        return {
+            id: document.querySelector('#cardfaro-' + map.id),
+            url: document.querySelector('#cardfaro-' + map.url),
+            preview: document.querySelector(`[data-cardfaro-media-preview="${kind}"]`),
+            status: document.querySelector(`[data-cardfaro-media-status="${kind}"]`),
+            deleteWrap: document.querySelector(`[data-cardfaro-delete-wrap="${kind}"]`),
+            deleteBox: document.querySelector(`[data-cardfaro-delete="${kind}"]`),
+            deleteId: document.querySelector(`[data-cardfaro-delete-id="${kind}"]`)
+        };
+    }
+    function updateMedia(kind) {
+        const el = mediaInputs(kind), hasId = Number(el.id.value) > 0, hasImage = !!images[kind];
+        el.preview.innerHTML = hasImage ? `<img src="${escape(images[kind])}" alt="">` : '';
+        el.status.textContent = hasImage ? text('media.selected') : text('media.none');
+        el.deleteWrap.hidden = !hasId;
+        el.deleteBox.disabled = !hasId;
+        if (!hasId) {
+            el.deleteBox.checked = false;
+            if (!pendingMediaDeletes[kind]) el.deleteId.value = '';
+        }
+    }
+    function chooseMedia(kind) {
+        const el = mediaInputs(kind);
+        if (!window.wp?.media) return;
+        const picker = wp.media({multiple: false, library: {type: 'image'}});
+        picker.on('select', () => {
+            const image = picker.state().get('selection').first().toJSON();
+            el.id.value = String(image.id);
+            el.url.value = '';
+            images[kind] = image.sizes?.medium?.url || image.url || '';
+            el.deleteBox.checked = false;
+            el.deleteId.value = '';
+            pendingMediaDeletes[kind] = 0;
+            updateMedia(kind);
+            render();
+        });
+        picker.open();
+    }
+    function removeMedia(kind) {
+        const el = mediaInputs(kind), attachmentId = Number(el.id.value);
+        if (attachmentId > 0 && el.deleteBox.checked) {
+            if (!window.confirm(text('media.delete_warning'))) return;
+            pendingMediaDeletes[kind] = attachmentId;
+            el.deleteId.value = String(attachmentId);
+        } else {
+            pendingMediaDeletes[kind] = 0;
+            el.deleteId.value = '';
+        }
+        el.id.value = '0';
+        el.url.value = '';
+        images[kind] = '';
+        el.deleteBox.checked = false;
+        updateMedia(kind);
+        render();
+    }
+    document.querySelectorAll('.cardfaro-media-choose').forEach(button => button.addEventListener('click', () => chooseMedia(button.dataset.mediaKind)));
+    document.querySelectorAll('.cardfaro-media-clear').forEach(button => button.addEventListener('click', () => removeMedia(button.dataset.mediaKind)));
+    Object.keys(mediaFields).forEach(kind => {
+        const el = mediaInputs(kind);
+        el.url.addEventListener('input', () => {
+            el.id.value = '0';
+            images[kind] = el.url.value.trim();
+            el.deleteBox.checked = false;
+            el.deleteId.value = '';
+            pendingMediaDeletes[kind] = 0;
+            updateMedia(kind);
+            render();
+        });
+        updateMedia(kind);
+    });
     syncProtection();
 })();

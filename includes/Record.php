@@ -8,11 +8,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Record {
 	public const TEXT_FIELDS = array( 'first', 'last', 'organization', 'role', 'role_en', 'mobile', 'phone', 'street', 'postal', 'city', 'region', 'country', 'note', 'note_en', 'brand', 'slogan1', 'slogan2', 'slogan1_en', 'slogan2_en' );
-	public const URL_FIELDS = array( 'website', 'website_en', 'privacy', 'privacy_en', 'legal', 'legal_en' );
+	public const URL_FIELDS = array( 'website', 'website_en', 'privacy', 'privacy_en', 'legal', 'legal_en', 'photo_url', 'logo_url' );
 
 	public static function defaults(): array {
 		$record = array_fill_keys( array_merge( self::TEXT_FIELDS, self::URL_FIELDS ), '' );
-		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'visibility' => 'noindex', 'access' => Access::defaults(), 'email' => '', 'photo_id' => 0, 'logo_id' => 0, 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
+		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'visibility' => 'noindex', 'access' => Access::defaults(), 'email' => '', 'photo_id' => 0, 'photo_url' => '', 'logo_id' => 0, 'logo_url' => '', 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
 	}
 
 	public static function clean( array $input, array $old ): array {
@@ -25,6 +25,10 @@ final class Record {
 			$new[ $key ] = sanitize_textarea_field( $value );
 		}
 		foreach ( self::URL_FIELDS as $key ) {
+			// Older forms and integrations may not submit the optional media URL. Keep it in that case.
+			if ( in_array( $key, array( 'photo_url', 'logo_url' ), true ) && ! array_key_exists( $key, $input ) ) {
+				$input[ $key ] = $old[ $key ] ?? '';
+			}
 			$value = $input[ $key ] ?? '';
 			if ( ! is_string( $value ) || strlen( $value ) > 2000 || ( '' !== $value && ! wp_http_validate_url( $value ) ) ) {
 				throw new \InvalidArgumentException( Language::text( 'error.url' ) );
@@ -44,7 +48,7 @@ final class Record {
 			$new[ $key ] = strtolower( $value );
 		}
 		foreach ( array( 'photo_id', 'logo_id' ) as $key ) {
-			$value = $input[ $key ] ?? '0';
+			$value = array_key_exists( $key, $input ) ? $input[ $key ] : (string) ( $old[ $key ] ?? 0 );
 			if ( ! is_string( $value ) || ! ctype_digit( $value ) ) {
 				throw new \InvalidArgumentException( Language::text( 'error.media' ) );
 			}

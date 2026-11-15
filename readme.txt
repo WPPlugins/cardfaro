@@ -4,7 +4,7 @@ Tags: business card, vcard, qr code, nfc, contact
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ Update your information at any time in the CardFaro editor. The published page U
 * No transfer of stored card records to CardFaro servers, no built-in visitor tracking and no remotely loaded fonts.
 * QR codes generated locally in the browser without an external QR-code service.
 * A standalone editor for your digital business card, with no external CardFaro account registration or trial expiry. CardFaro Free requires no subscription.
-* Contact details, organization, introduction, portrait and logo from your Media Library.
+* Contact details, organization, introduction, portrait and logo from your Media Library, with clear remove and optional permanent-delete actions.
 * Custom colors, brand text and two-line slogan.
 * German and English contact pages with browser language selection and manual switching.
 * Public, non-indexed or protected visibility with a separate NFC/QR key and manual access code.
@@ -34,6 +34,12 @@ Update your information at any time in the CardFaro editor. The published page U
 * Optional links to your privacy policy and legal notice.
 * No public card listing and no automatic menu links.
 * Control over the hosting, content and publication of your card through your WordPress installation.
+
+**More than one card?**
+
+CardFaro Free is designed for a single digital business card. If you need more than one card — for example for a team, several locations or several people — CardFaro Pro is the matching solution. It adds multiple cards, roles, card assignments and a global logo. Pro is a separate plugin licensed and updated via Freemius. The free single-card features remain complete and are not time-limited.
+
+Learn more: https://cardfaro.de/versionen/
 
 **Editor language**
 
@@ -51,7 +57,7 @@ This differs from card services that store and serve contact profiles through th
 
 Only information you choose to publish appears on the contact page. Public cards may be indexed. "Do not index" asks search engines not to index the page but is not access protection. Protected cards require their NFC/QR key or manual code and remember access in that browser for 30 days. Unpublish the card to stop CardFaro from serving its contact details.
 
-Portraits and logos are selected from the WordPress Media Library. WordPress media files remain directly accessible through their file URL even when used on a protected card. Remove a file from the Media Library if it must no longer be publicly accessible.
+Portraits and logos are selected from the WordPress Media Library. WordPress media files remain directly accessible through their file URL even when used on a protected card. Remove a file from the Media Library if it must no longer be publicly accessible. CardFaro removes a local file only after explicit confirmation and only when no other CardFaro card or global setting still uses it. CardFaro cannot detect every use by posts, themes or other plugins.
 
 Deactivating or deleting the plugin preserves the saved contact record. To remove it permanently, unpublish the card, clear its fields and save before removing the plugin. Remove uploaded media separately when appropriate.
 
@@ -74,6 +80,10 @@ If a contact URL returns a 404 after activation, visit Settings > Permalinks and
 = Does the free version stop working after a trial? =
 
 No. This standalone single-contact plugin has no trial expiry or paid feature gates.
+
+= Can I use CardFaro for more than one card? =
+
+CardFaro Free is designed for one card. If you need more than one card, CardFaro Pro is the matching solution: it supports multiple cards, roles, card assignments and a global logo. The free single-card features remain complete and are not time-limited.
 
 = Do I need an external account? =
 
@@ -111,6 +121,12 @@ No. The saved contact remains in the editor, but the public contact endpoint sto
 4. Contact-page QR code for NFC and printed business cards.
 
 == Changelog ==
+
+= 1.2.4 =
+* Added clear portrait and logo actions for choosing, uploading and removing Media Library images.
+* Preserved external image URLs as a fallback and kept existing cards and URL-only records unchanged.
+* Added optional permanent Media Library deletion with a second confirmation and CardFaro reference checks.
+* Added a discreet CardFaro Pro information section at the end of the Free editor only.
 
 = 1.2.3 =
 * Preserved the selected language when submitting a protected-card access code.

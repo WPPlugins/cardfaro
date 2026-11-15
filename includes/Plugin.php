@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Plugin {
 	public const OPTION = 'cardfaro_contact_v1';
-	public const VERSION = '1.2.3';
+	public const VERSION = '1.2.4';
 	private static string $file;
 
 	public static function boot( string $file ): void {
@@ -130,7 +130,7 @@ final class Plugin {
 		wp_enqueue_script( 'cardfaro-qr', plugins_url( 'assets/qrcodegen.js', self::$file ), array(), self::VERSION, true );
 		wp_enqueue_script( 'cardfaro-editor', plugins_url( 'assets/editor.js', self::$file ), array( 'cardfaro-core', 'cardfaro-qr' ), self::VERSION, true );
 		$record = self::record();
-		wp_localize_script( 'cardfaro-editor', 'CardFaroEditor', array( 'language' => Language::editor(), 'texts' => Language::all(), 'record' => Access::editor_record( $record ), 'base' => self::base_url(), 'photo' => $record['photo_id'] ? ( wp_get_attachment_image_url( $record['photo_id'], 'medium' ) ?: '' ) : '', 'logo' => $record['logo_id'] ? ( wp_get_attachment_image_url( $record['logo_id'], 'medium' ) ?: '' ) : '' ) );
+		wp_localize_script( 'cardfaro-editor', 'CardFaroEditor', array( 'language' => Language::editor(), 'texts' => Language::all(), 'record' => Access::editor_record( $record ), 'base' => self::base_url(), 'photo' => Media::url( $record['photo_id'] ?? 0, (string) ( $record['photo_url'] ?? '' ) ), 'logo' => Media::url( $record['logo_id'] ?? 0, (string) ( $record['logo_url'] ?? '' ) ), 'photoUrl' => (string) ( $record['photo_url'] ?? '' ), 'logoUrl' => (string) ( $record['logo_url'] ?? '' ) ) );
 	}
 
 	public static function editor(): void {
@@ -187,7 +187,13 @@ final class Plugin {
 		wp_cache_delete( self::OPTION, 'options' );
 		wp_cache_delete( 'alloptions', 'options' );
 		wp_cache_delete( 'notoptions', 'options' );
-		wp_safe_redirect( admin_url( 'admin.php?page=cardfaro&saved=1' ), 303 );
+		$requested_deletes = isset( $input['delete_media'] ) && is_array( $input['delete_media'] ) ? $input['delete_media'] : array();
+		$media_warnings    = Media::delete_requested( $requested_deletes, $old, $new );
+		$redirect          = add_query_arg( 'saved', '1', admin_url( 'admin.php?page=cardfaro' ) );
+		if ( $media_warnings ) {
+			$redirect = add_query_arg( 'media_warning', implode( ' ', $media_warnings ), $redirect );
+		}
+		wp_safe_redirect( $redirect, 303 );
 		exit;
 	}
 
@@ -229,8 +235,8 @@ final class Plugin {
 			exit;
 		}
 		// Media is shown after authorization, but WordPress attachment URLs remain public independently of CardFaro access control.
-		$p['photo'] = $p['photo_id'] ? ( wp_get_attachment_image_url( $p['photo_id'], 'medium' ) ?: '' ) : '';
-		$s = array( 'brand' => $p['brand'], 'logo' => $p['logo_id'] ? ( wp_get_attachment_image_url( $p['logo_id'], 'medium' ) ?: '' ) : '', 'accent' => $p['accent'], 'ink' => $p['ink'], 'privacy' => $p['privacy'], 'legal' => $p['legal'] );
+		$p['photo'] = Media::url( $p['photo_id'] ?? 0, (string) ( $p['photo_url'] ?? '' ) );
+		$s = array( 'brand' => $p['brand'], 'logo' => Media::url( $p['logo_id'] ?? 0, (string) ( $p['logo_url'] ?? '' ) ), 'accent' => $p['accent'], 'ink' => $p['ink'], 'privacy' => $p['privacy'], 'legal' => $p['legal'] );
 		wp_enqueue_style( 'cardfaro-card', plugins_url( 'assets/card.css', self::$file ), array(), self::VERSION );
 		wp_enqueue_style( 'cardfaro-public', plugins_url( 'assets/public.css', self::$file ), array( 'cardfaro-card' ), self::VERSION );
 		wp_enqueue_script( 'cardfaro-qr', plugins_url( 'assets/qrcodegen.js', self::$file ), array(), self::VERSION, true );
