@@ -16,8 +16,11 @@
     function randomToken() { const bytes = crypto.getRandomValues(new Uint8Array(32)); let raw = ''; bytes.forEach(value => raw += String.fromCharCode(value)); return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
     function randomCode() { const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', bytes=crypto.getRandomValues(new Uint8Array(12)); return Array.from(bytes,value=>alphabet[value%alphabet.length]).join('').match(/.{1,4}/g).join('-'); }
     function protectedUrl(token) { return cfg.base.replace(/\/$/,'') + '/' + String(form.elements.slug.value || 'contact') + '/#cf_access=' + encodeURIComponent(token); }
-    function generateAccess(rotation=true) { const token=randomToken(),code=randomCode();accessKey.value=token;accessCode.value=code;accessLink.value=protectedUrl(token);accessRotate.value=rotation?'1':'0';accessStatus.textContent=''; }
-    function syncProtection() { const configured=cfg.record.access?.configured===true;protection.hidden=visibility.value!=='protected';document.querySelector('#cardfaro-generate-access').hidden=configured;document.querySelector('#cardfaro-rotate-access').hidden=!configured;if(visibility.value==='protected'&&originalVisibility!=='protected'&&!accessKey.value)generateAccess(true);render(); }
+    function accessStorageKey() { return 'cardfaro_access_' + String(cfg.record.id || form.elements.slug.value || 'card'); }
+    function rememberAccess() { try { sessionStorage.setItem(accessStorageKey(), JSON.stringify({key:accessKey.value,code:accessCode.value,link:accessLink.value})); } catch (error) {} }
+    function restoreAccess() { try { const saved=JSON.parse(sessionStorage.getItem(accessStorageKey()) || 'null'); if(saved && typeof saved.key==='string' && saved.key.length>=40){accessKey.value=saved.key;accessCode.value=String(saved.code||'');accessLink.value=String(saved.link||'');accessStatus.textContent=text('access.restored');return true;} } catch (error) {} return false; }
+    function generateAccess(rotation=true) { const token=randomToken(),code=randomCode();accessKey.value=token;accessCode.value=code;accessLink.value=protectedUrl(token);accessRotate.value=rotation?'1':'0';accessStatus.textContent='';rememberAccess(); }
+    function syncProtection() { const configured=cfg.record.access?.configured===true;protection.hidden=visibility.value!=='protected';document.querySelector('#cardfaro-generate-access').hidden=configured;document.querySelector('#cardfaro-rotate-access').hidden=!configured;if(visibility.value==='protected'&&!accessKey.value){if(!(configured&&restoreAccess())&&originalVisibility!=='protected')generateAccess(true);}render(); }
     visibility.addEventListener('change',syncProtection);
     document.querySelector('#cardfaro-generate-access').addEventListener('click',()=>generateAccess(true));
     document.querySelector('#cardfaro-rotate-access').addEventListener('click',()=>{if(confirm(text('access.rotation_warning')))generateAccess(true);});
@@ -103,5 +106,20 @@
         });
         updateMedia(kind);
     });
+    const copyUrlButton = document.getElementById('cardfaro-copy-public-url'), publicUrl = document.getElementById('cardfaro-public-url');
+    if (copyUrlButton && publicUrl) {
+        copyUrlButton.addEventListener('click', async () => {
+            const original = copyUrlButton.textContent;
+            try {
+                if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(publicUrl.value);
+                else { publicUrl.select(); document.execCommand('copy'); }
+                copyUrlButton.textContent = text('editor.url_copied');
+                setTimeout(() => { copyUrlButton.textContent = original; }, 2000);
+            } catch (error) {
+                publicUrl.select();
+                copyUrlButton.textContent = text('editor.copy_url');
+            }
+        });
+    }
     syncProtection();
 })();

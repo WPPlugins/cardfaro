@@ -5,13 +5,23 @@
 .cardfaro-media-main{flex:1;min-width:220px}
 .cardfaro-media-main strong{display:block;margin-bottom:4px}
 .cardfaro-media-status{margin:0 0 8px;color:#50575e;font-size:12px}
-.cardfaro-media-actions{margin:0 0 12px}
+.cardfaro-media-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 .cardfaro-media-url{max-width:620px}
 .cardfaro-media-url input{margin-top:6px}
-.cardfaro-media-delete{display:flex!important;align-items:flex-start;gap:8px;max-width:620px;margin:12px 0 0!important;padding:10px 12px;border:1px solid #e5cb8d;border-radius:8px;background:#fff8e8;font-weight:400;line-height:1.5}
-.cardfaro-media-delete input{margin-top:2px}
+.cardfaro-media-delete{display:inline-flex!important;align-items:center;gap:6px;margin:0!important;padding:6px 9px;border:1px solid #e5cb8d;border-radius:8px;background:#fff8e8;font-weight:400;line-height:1.3}
+.cardfaro-media-delete input{margin:0}
+.cardfaro-media-delete[hidden]{display:none!important}
 .cardfaro-pro-notice{max-width:880px;margin:28px 0 8px;padding:18px 20px;border:1px solid #dbe2e8;border-radius:12px;background:#fff;color:#3c434a}
 .cardfaro-pro-notice h2{font-size:15px;line-height:1.4;margin:0 0 8px}
 .cardfaro-pro-notice p{font-size:13px;line-height:1.6;margin:0 0 8px}
 .cardfaro-pro-notice p:last-child{margin-bottom:0}
 .cardfaro-pro-notice a{color:#2271b1}
+.cardfaro-editor-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.cardfaro-public-link{max-width:760px;margin:0 0 16px;padding:10px 12px;border:1px solid #dbe2e8;border-radius:8px;background:#fff}
+.cardfaro-public-link label{display:block;margin:0 0 5px;font-weight:600}
+.cardfaro-public-link-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cardfaro-public-link-row input{flex:1 1 320px;min-width:0;margin:0!important;background:#f6f8fa;font-family:Consolas,Monaco,monospace;font-size:12px}
+.cardfaro-public-link p{margin:6px 0 0}
+.cardfaro-appearance-grid{column-gap:18px;row-gap:8px}
+.cardfaro-appearance-grid label{margin:4px 0}
+.cardfaro-field-wide{grid-column:1/-1}

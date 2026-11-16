@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Plugin {
 	public const OPTION = 'cardfaro_contact_v1';
-	public const VERSION = '1.2.4';
+	public const VERSION = '1.2.5';
 	private static string $file;
 
 	public static function boot( string $file ): void {

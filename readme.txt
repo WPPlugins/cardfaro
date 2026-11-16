@@ -4,7 +4,7 @@ Tags: business card, vcard, qr code, nfc, contact
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,10 @@ No. The saved contact remains in the editor, but the public contact endpoint sto
 4. Contact-page QR code for NFC and printed business cards.
 
 == Changelog ==
+
+= 1.2.5 =
+* Clarified in the Free description that CardFaro Pro is the matching solution when more than one card is needed.
+* Updated the Free package metadata for CardFaro 1.2.5.
 
 = 1.2.4 =
 * Added clear portrait and logo actions for choosing, uploading and removing Media Library images.
