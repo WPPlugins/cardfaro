@@ -35,6 +35,7 @@ final class Language {
 		'editor.export_vcard' => array( 'de' => 'vCard in Vorschau-Sprache herunterladen', 'en' => 'Download vCard in preview language' ),
 		'editor.save' => array( 'de' => 'Kontakt speichern', 'en' => 'Save contact' ),
 		'editor.saved' => array( 'de' => 'Kontakt gespeichert.', 'en' => 'Contact saved.' ),
+		'editor.validation_summary' => array( 'de' => 'Nicht gespeichert. Bitte korrigiere die markierten Felder.', 'en' => 'Not saved. Please correct the marked fields.' ),
 		'editor.vcard_saved' => array( 'de' => 'vCard heruntergeladen.', 'en' => 'vCard downloaded.' ),
 		'editor.publish' => array( 'de' => 'Kontaktseite öffentlich anzeigen', 'en' => 'Make this contact page public' ),
 		'editor.public_warning' => array( 'de' => 'Veröffentlichte Daten sind für alle Personen mit der Adresse erreichbar. Die Bitte an Suchmaschinen, die Seite nicht aufzunehmen, ist kein Zugriffsschutz.', 'en' => 'Published details are accessible to anyone who knows the address. Asking search engines not to index the page is not access protection.' ),

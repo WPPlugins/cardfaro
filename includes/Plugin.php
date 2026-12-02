@@ -8,11 +8,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Plugin {
 	public const OPTION = 'cardfaro_contact_v1';
-	public const VERSION = '1.2.5';
+	public const VERSION = '2.0.0';
 	private static string $file;
+	private static bool $storage_corrupt = false;
 
 	public static function boot( string $file ): void {
 		self::$file = $file;
+		add_action( 'admin_notices', array( self::class, 'storage_notice' ) );
 		add_action( 'init', array( self::class, 'routes' ) );
 		add_filter( 'query_vars', array( self::class, 'queryVars' ) );
 		add_action( 'template_redirect', array( self::class, 'dispatch' ), 0 );
@@ -54,7 +56,51 @@ final class Plugin {
 	}
 
 	public static function record(): array {
-		return array_replace( Record::defaults(), self::stored_record() );
+		try {
+			$record = array_replace( Record::defaults(), self::stored_record() );
+			$scalar_fields = array_merge( Record::TEXT_FIELDS, Record::URL_FIELDS, array( 'first', 'last', 'organization', 'email' ) );
+			foreach ( array_unique( $scalar_fields ) as $field ) {
+				if ( isset( $record[ $field ] ) && ! is_string( $record[ $field ] ) ) {
+					throw new \RuntimeException( 'Invalid CardFaro contact storage.' );
+				}
+			}
+			if ( ! is_array( $record['links'] ?? null ) || ! is_array( $record['access'] ?? null ) || ! is_numeric( $record['revision'] ?? null ) || ! is_string( $record['slug'] ?? null ) ) {
+				throw new \RuntimeException( 'Invalid CardFaro contact storage.' );
+			}
+			return $record;
+		} catch ( \RuntimeException $e ) {
+			// Corrupt or incomplete data must never produce a fatal/500. Keep the
+			// stored option untouched and show a stable, unpublished fallback.
+			self::$storage_corrupt = true;
+			error_log( 'CardFaro Free: invalid cardfaro_contact_v1 storage; safe defaults used, stored data left unchanged.' );
+			return self::fallback_record();
+		}
+	}
+
+	/** Stable placeholder so repeated requests do not invent new IDs or slugs. */
+	private static function fallback_record(): array {
+		$record               = Record::defaults();
+		$record['id']         = 'corrupt-storage';
+		$record['slug']       = 'card-corrupt';
+		$record['published']  = false;
+		$record['visibility'] = 'noindex';
+		return $record;
+	}
+
+	public static function storage_corrupt(): bool {
+		return self::$storage_corrupt;
+	}
+
+	public static function storage_notice(): void {
+		if ( ! self::$storage_corrupt ) {
+			self::record();
+		}
+		if ( ! self::$storage_corrupt || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p><strong>CardFaro:</strong> ' .
+			esc_html__( 'Die gespeicherten CardFaro-Daten sind unvollständig oder beschädigt. Es werden sichere Standardwerte angezeigt; die gespeicherten Daten wurden nicht überschrieben. Bitte prüfen Sie ein Backup, bevor Sie speichern.', 'cardfaro' ) .
+			'</p></div>';
 	}
 
 	public static function routes(): void {
@@ -165,7 +211,12 @@ final class Plugin {
 		// Fields are checked for scalar types and sanitized in Record::clean after unslashing.
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Dedicated field validator below.
 		$input = wp_unslash( $_POST );
-		$stored = self::stored_record();
+		try {
+			$stored = self::stored_record();
+		} catch ( \RuntimeException $error ) {
+			// Never overwrite corrupt storage implicitly; ask for a backup first.
+			wp_die( esc_html__( 'Die gespeicherten CardFaro-Daten sind unvollständig oder beschädigt. Es wurde nichts überschrieben. Bitte prüfen Sie ein Backup, bevor Sie erneut speichern.', 'cardfaro' ), '', array( 'response' => 409, 'back_link' => true ) );
+		}
 		$old = array_replace( Record::defaults(), $stored );
 		if ( ! isset( $input['revision'] ) || ! is_string( $input['revision'] ) || $input['revision'] !== (string) $old['revision'] ) {
 			wp_die( esc_html( Language::text( 'error.conflict' ) ), '', array( 'response' => 409, 'back_link' => true ) );
@@ -218,8 +269,11 @@ final class Plugin {
 		if ( 'protected' === $visibility ) {
 			Access::protected_headers();
 			$access_error = Access::authorize_request( $record, $clean_url );
-			if ( ! Access::has_grant( $record ) ) {
-				status_header( 200 );
+			if ( ! Access::has_grant( $record ) || 'limited' === $access_error ) {
+				// Keep the cooldown 429 that Access::authorize_request set.
+				if ( 'limited' !== $access_error ) {
+					status_header( 200 );
+				}
 				include __DIR__ . '/../views/access.php';
 				exit;
 			}

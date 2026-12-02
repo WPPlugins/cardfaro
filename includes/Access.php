@@ -122,8 +122,119 @@ final class Access {
 		$_COOKIE[ self::cookie_name( $card ) ] = $value;
 	}
 
+	/**
+	 * Resolved client address. Free has no settings UI; operators behind a
+	 * trusted proxy can opt in with the filters `cardfaro_trusted_proxies`
+	 * (array or whitespace list of IPs/CIDRs) and `cardfaro_proxy_header`
+	 * (`x_forwarded_for` or `cf_connecting_ip`). Without those filters the
+	 * behaviour is unchanged: REMOTE_ADDR wins.
+	 */
+	public static function client_ip(): string {
+		$remote  = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? trim( $_SERVER['REMOTE_ADDR'] ) : 'unknown';
+		$trusted = apply_filters( 'cardfaro_trusted_proxies', array() );
+		if ( is_string( $trusted ) ) {
+			$trusted = self::proxy_list( $trusted );
+		} elseif ( is_array( $trusted ) ) {
+			$normalized = array();
+			foreach ( $trusted as $entry ) {
+				if ( is_string( $entry ) ) {
+					$normalized = array_merge( $normalized, self::proxy_list( $entry ) );
+				}
+			}
+			$trusted = $normalized;
+		} else {
+			$trusted = array();
+		}
+		$header  = (string) apply_filters( 'cardfaro_proxy_header', 'none' );
+		if ( 'none' !== $header && $trusted && self::ip_in_list( $remote, $trusted ) ) {
+			if ( 'cf_connecting_ip' === $header ) {
+				$value = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) && is_string( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? trim( $_SERVER['HTTP_CF_CONNECTING_IP'] ) : '';
+				if ( '' !== $value && filter_var( $value, FILTER_VALIDATE_IP ) ) {
+					return $value;
+				}
+			} elseif ( 'x_forwarded_for' === $header ) {
+				$chain = isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) && is_string( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : '';
+				if ( '' !== $chain ) {
+					foreach ( array_reverse( array_map( 'trim', explode( ',', $chain ) ) ) as $candidate ) {
+						if ( ! filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
+							continue;
+						}
+						if ( self::ip_in_list( $candidate, $trusted ) ) {
+							continue;
+						}
+						return $candidate;
+					}
+				}
+			}
+		}
+		return (string) apply_filters( 'cardfaro_client_ip', $remote );
+	}
+
+	/** @return string[] valid explicit IPs and CIDR ranges */
+	public static function proxy_list( string $raw ): array {
+		$out = array();
+		foreach ( preg_split( '/[\s,;]+/', $raw ) ?: array() as $entry ) {
+			$entry = trim( $entry );
+			if ( '' === $entry ) {
+				continue;
+			}
+			if ( str_contains( $entry, '/' ) ) {
+				$parts = explode( '/', $entry, 2 );
+				if ( ! filter_var( $parts[0], FILTER_VALIDATE_IP ) || ! ctype_digit( $parts[1] ) || '0.0.0.0' === $parts[0] || '::' === $parts[0] ) {
+					continue;
+				}
+				$max  = str_contains( $parts[0], ':' ) ? 128 : 32;
+				$bits = (int) $parts[1];
+				if ( $bits < 1 || $bits > $max ) {
+					continue;
+				}
+				$out[ $entry ] = $entry;
+			} elseif ( filter_var( $entry, FILTER_VALIDATE_IP ) && '0.0.0.0' !== $entry && '::' !== $entry ) {
+				$out[ $entry ] = $entry;
+			}
+		}
+		return array_values( $out );
+	}
+
+	private static function ip_in_list( string $ip, array $list ): bool {
+		foreach ( $list as $entry ) {
+			if ( str_contains( $entry, '/' ) ) {
+				if ( self::ip_in_cidr( $ip, $entry ) ) {
+					return true;
+				}
+			} elseif ( $entry === $ip ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static function ip_in_cidr( string $ip, string $cidr ): bool {
+		$parts   = explode( '/', $cidr, 2 );
+		$packed  = inet_pton( $ip );
+		$network = inet_pton( $parts[0] );
+		if ( false === $packed || false === $network || strlen( $packed ) !== strlen( $network ) ) {
+			return false;
+		}
+		$max       = strlen( $packed ) * 8;
+		$bits      = (int) $parts[1];
+		$bytes     = intdiv( $bits, 8 );
+		$remainder = $bits % 8;
+		if ( $bits < 1 || $bits > $max ) {
+			return false;
+		}
+		if ( $bytes > 0 && substr( $packed, 0, $bytes ) !== substr( $network, 0, $bytes ) ) {
+			return false;
+		}
+		if ( 0 === $remainder ) {
+			return true;
+		}
+		$mask = ( 0xFF << ( 8 - $remainder ) ) & 0xFF;
+		return ( ord( $packed[ $bytes ] ) & $mask ) === ( ord( $network[ $bytes ] ) & $mask );
+	}
+
 	private static function rate_key( array $card ): string {
-		$remote = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
+		$remote = self::client_ip();
 		$ip     = hash_hmac( 'sha256', $remote, wp_salt( 'nonce' ) );
 		$id     = hash( 'sha256', (string) $card['id'] );
 		return 'cardfaro_rate_' . substr( hash( 'sha256', $id . $ip ), 0, 40 );
@@ -156,12 +267,21 @@ final class Access {
 		// The high-entropy URL key is the credential and is accepted only in a POST body.
 		$key = isset( $_POST['cardfaro_url_key'] ) && is_string( $_POST['cardfaro_url_key'] ) ? trim( wp_unslash( $_POST['cardfaro_url_key'] ) ) : '';
 		if ( '' !== $key ) {
+			// A valid key is always accepted; invalid guesses are throttled.
 			if ( preg_match( '/^[A-Za-z0-9_-]{40,128}$/D', $key ) && hash_equals( (string) ( $card['access']['url_key_hash'] ?? '' ), hash( 'sha256', $key ) ) ) {
 				self::clear_rate( $card );
 				self::grant( $card );
 				wp_safe_redirect( self::redirect_url( $clean_url ), 303 );
 				exit;
 			}
+			if ( self::limited( $card ) ) {
+				if ( ! headers_sent() ) {
+					header( 'Retry-After: ' . self::COOLDOWN_SECONDS );
+				}
+				status_header( 429 );
+				return 'limited';
+			}
+			self::failed( $card );
 			return 'invalid';
 		}
 
@@ -171,7 +291,9 @@ final class Access {
 				return 'invalid';
 			}
 			if ( self::limited( $card ) ) {
-				header( 'Retry-After: ' . self::COOLDOWN_SECONDS );
+				if ( ! headers_sent() ) {
+					header( 'Retry-After: ' . self::COOLDOWN_SECONDS );
+				}
 				status_header( 429 );
 				return 'limited';
 			}

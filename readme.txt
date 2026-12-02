@@ -3,8 +3,8 @@ Contributors: bonanno
 Tags: business card, vcard, qr code, nfc, contact
 Requires at least: 6.4
 Tested up to: 7.1
-Requires PHP: 8.0
-Stable tag: 1.2.5
+Requires PHP: 8.3
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,41 @@ No. The saved contact remains in the editor, but the public contact endpoint sto
 4. Contact-page QR code for NFC and printed business cards.
 
 == Changelog ==
+
+= 2.0.0 =
+* Reliable removal of the portrait and logo, including on already published cards. The editor sends an explicit removal flag, so the stored image reference is cleared even when the optional image URL is not part of the submitted form. The flag only clears this card's reference and never deletes a file from the Media Library.
+* Visible validation for the email address, URLs, page name (slug), additional links and the required name on publish. Invalid input now blocks saving with a message directly at the form instead of failing unannounced.
+* A draft may still be saved without a name; publishing without a name is blocked.
+* PHP 8.3 is the minimum supported version.
+* Compatible with data from CardFaro 1.2.5 and later. No database schema change.
+
+= 2.0.0-beta2.3 =
+* Removing the portrait of a published card is now reliable. The editor sends an explicit removal flag when the media reference is cleared, so `photo_id` and `photo_url` are reset even if the optional image URL is not part of the submitted form. The same flag exists for the logo.
+* The removal flag only clears this card's reference. It never deletes a file from the Media Library; permanent deletion still requires the separate delete option and its confirmation.
+* Compatibility rule unchanged: if an older form omits the optional image URL without a removal flag, the stored value is kept, so existing cards and integrations do not lose data.
+* No database schema change and no change to the server-side validation of names, email addresses, URLs or additional links.
+
+= 2.0.0-beta2.2 =
+* The editor now validates input in the browser and shows the reason directly at the form: an invalid email address, URL, page name, additional link or a missing name on publish blocks saving with a visible message instead of an unannounced block or a bare error page.
+* Saving with invalid input no longer appears to "do nothing": removing the portrait or logo while another field is invalid is reported instead of silently staying unchanged. Valid saves still remove the portrait reliably, including on published cards.
+* Drafts may still be saved without a name; publishing requires a first/last name or an organization (unchanged behaviour, now covered by tests).
+* Raised the minimum PHP version to 8.3 in the plugin header and readme. PHP 8.0 and 8.1 are no longer advertised as supported; PHP 8.2 is not advertised either, because it leaves security support at the end of 2026 and was not part of this test run.
+* No database schema change, no change to the stored record format and no change to the server-side validation.
+
+= 2.0.0-beta2.1 =
+* Protected-card cooldown resolves the client address through an optional trusted-proxy configuration (`cardfaro_trusted_proxies` / `cardfaro_proxy_header`). Without those filters `REMOTE_ADDR` is unchanged; wildcard proxies (`0.0.0.0/0`, `::/0`) are rejected.
+* No UI or schema changes; default behaviour is unchanged.
+
+= 2.0.0-beta2.0 =
+* Robustness: incomplete or corrupt `cardfaro_contact_v1` data no longer causes a fatal error or HTTP 500. The admin editor shows a stable fallback and an explicit notice; the stored option is left unchanged.
+* Version aligned with the Pro 2.0.0-beta3.4 public-beta hardening package. No feature changes.
+
+= 2.0.0-beta1.0 =
+* Beta release aligned with CardFaro Pro 2.0.0-beta1.0.
+* New installations use an anonymous ID-based card URL (`/card/card-<id>/`) instead of a name-derived URL.
+* Hardened URL and additional-link validation to absolute HTTP/HTTPS addresses.
+* Kept the single-card, WordPress-admin-only architecture; no standalone CardFaro accounts, teams or license layer.
+* Preserved the existing `cardfaro_contact_v1` record format and existing card URLs.
 
 = 1.2.5 =
 * Clarified in the Free description that CardFaro Pro is the matching solution when more than one card is needed.

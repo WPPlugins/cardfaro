@@ -11,8 +11,10 @@ final class Record {
 	public const URL_FIELDS = array( 'website', 'website_en', 'privacy', 'privacy_en', 'legal', 'legal_en', 'photo_url', 'logo_url' );
 
 	public static function defaults(): array {
+		$id     = wp_generate_uuid4();
 		$record = array_fill_keys( array_merge( self::TEXT_FIELDS, self::URL_FIELDS ), '' );
-		return array_merge( $record, array( 'id' => wp_generate_uuid4(), 'slug' => 'contact', 'slug_locked' => false, 'published' => false, 'visibility' => 'noindex', 'access' => Access::defaults(), 'email' => '', 'photo_id' => 0, 'photo_url' => '', 'logo_id' => 0, 'logo_url' => '', 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
+		// New installations use an anonymous ID-based URL rather than a person's name.
+		return array_merge( $record, array( 'id' => $id, 'slug' => 'card-' . substr( str_replace( '-', '', $id ), 0, 10 ), 'slug_locked' => false, 'published' => false, 'visibility' => 'noindex', 'access' => Access::defaults(), 'email' => '', 'photo_id' => 0, 'photo_url' => '', 'logo_id' => 0, 'logo_url' => '', 'accent' => '#c3f3d7', 'ink' => '#142a35', 'links' => array(), 'revision' => 0, 'updated' => gmdate( 'c' ) ) );
 	}
 
 	public static function clean( array $input, array $old ): array {
@@ -24,13 +26,22 @@ final class Record {
 			}
 			$new[ $key ] = sanitize_textarea_field( $value );
 		}
+		// An explicit removal flag wins over a partial or older payload: the client
+		// cleared the media reference, so the ID and the fallback URL both clear.
+		// It only clears this card's reference and never deletes a Media Library file.
+		foreach ( array( 'photo_id' => array( 'photo_remove', 'photo_url' ), 'logo_id' => array( 'logo_remove', 'logo_url' ) ) as $id_key => $remove ) {
+			if ( isset( $input[ $remove[0] ] ) && is_string( $input[ $remove[0] ] ) && '1' === $input[ $remove[0] ] ) {
+				$input[ $id_key ]    = '0';
+				$input[ $remove[1] ] = '';
+			}
+		}
 		foreach ( self::URL_FIELDS as $key ) {
 			// Older forms and integrations may not submit the optional media URL. Keep it in that case.
 			if ( in_array( $key, array( 'photo_url', 'logo_url' ), true ) && ! array_key_exists( $key, $input ) ) {
 				$input[ $key ] = $old[ $key ] ?? '';
 			}
 			$value = $input[ $key ] ?? '';
-			if ( ! is_string( $value ) || strlen( $value ) > 2000 || ( '' !== $value && ! wp_http_validate_url( $value ) ) ) {
+			if ( ! is_string( $value ) || strlen( $value ) > 2000 || ( '' !== $value && ( ! preg_match( '#^https?://#i', $value ) || ! wp_http_validate_url( $value ) ) ) ) {
 				throw new \InvalidArgumentException( Language::text( 'error.url' ) );
 			}
 			$new[ $key ] = esc_url_raw( $value, array( 'http', 'https' ) );
@@ -84,7 +95,7 @@ final class Record {
 			if ( '' === trim( $label . $label_en . $url . $url_en ) ) {
 				continue;
 			}
-			if ( strlen( $label ) > 80 || strlen( $label_en ) > 80 || '' === $url || ( '' === $label && '' === $label_en ) || ! wp_http_validate_url( $url ) || ( '' !== $url_en && ! wp_http_validate_url( $url_en ) ) ) {
+			if ( strlen( $label ) > 80 || strlen( $label_en ) > 80 || '' === $url || ( '' === $label && '' === $label_en ) || ! preg_match( '#^https?://#i', $url ) || ! wp_http_validate_url( $url ) || ( '' !== $url_en && ( ! preg_match( '#^https?://#i', $url_en ) || ! wp_http_validate_url( $url_en ) ) ) ) {
 				throw new \InvalidArgumentException( Language::text( 'error.link' ) );
 			}
 			$new['links'][] = array( 'label' => $label, 'label_en' => $label_en, 'url' => esc_url_raw( $url, array( 'http', 'https' ) ), 'url_en' => esc_url_raw( $url_en, array( 'http', 'https' ) ) );

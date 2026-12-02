@@ -25,3 +25,9 @@
 .cardfaro-appearance-grid{column-gap:18px;row-gap:8px}
 .cardfaro-appearance-grid label{margin:4px 0}
 .cardfaro-field-wide{grid-column:1/-1}
+.cardfaro-form-error{margin:0 0 16px;padding:10px 14px;border:1px solid #d63638;border-left-width:4px;border-radius:8px;background:#fcf0f1;color:#1d2327}
+.cardfaro-form-error strong{display:block;margin:0 0 4px}
+.cardfaro-form-error ul{margin:0 0 0 18px;padding:0;list-style:disc}
+.cardfaro-form-error li{margin:2px 0}
+.cardfaro-form-error[hidden]{display:none!important}
+.cardfaro-editor [aria-invalid="true"]{border-color:#d63638!important;box-shadow:0 0 0 1px #d63638!important}

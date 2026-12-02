@@ -26,10 +26,100 @@
     document.querySelector('#cardfaro-rotate-access').addEventListener('click',()=>{if(confirm(text('access.rotation_warning')))generateAccess(true);});
     document.querySelector('#cardfaro-copy-access').addEventListener('click',async()=>{if(!accessLink.value)return;try{await navigator.clipboard.writeText(accessLink.value);accessStatus.textContent=text('access.copy');}catch{accessLink.select();}});
     document.querySelector('#cardfaro-download-access-qr').addEventListener('click',()=>{if(!accessLink.value||!window.qrcodegen)return;const qr=qrcodegen.QrCode.encodeText(accessLink.value,qrcodegen.QrCode.Ecc.MEDIUM),size=qr.size+8;let d='';for(let y=0;y<qr.size;y++)for(let x=0;x<qr.size;x++)if(qr.getModule(x,y))d+=`M${x+4},${y+4}h1v1h-1z`;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><rect width="100%" height="100%" fill="white"/><path d="${d}" fill="black"/></svg>`,url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),a=document.createElement('a');a.href=url;a.download=(form.elements.slug.value||'contact')+'-protected-qr.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-    form.addEventListener('submit',event=>{if(visibility.value==='protected'&&!(cfg.record.access?.configured||accessKey.value)){event.preventDefault();generateAccess(true);accessStatus.textContent=text('error.access_secret');}});
+    let errorBox = document.querySelector('#cardfaro-form-error');
+    function ensureErrorBox() {
+        if (errorBox) return errorBox;
+        const submit = form.querySelector('input[type=submit],button[type=submit]');
+        if (!submit || !submit.parentNode) return null;
+        errorBox = document.createElement('div');
+        errorBox.id = 'cardfaro-form-error';
+        errorBox.className = 'cardfaro-form-error';
+        errorBox.setAttribute('role', 'alert');
+        errorBox.hidden = true;
+        submit.parentNode.insertBefore(errorBox, submit);
+        return errorBox;
+    }
+    const trimChars = (value, chars) => {
+        let start = 0, end = value.length;
+        while (start < end && chars.indexOf(value[start]) !== -1) start++;
+        while (end > start && chars.indexOf(value[end - 1]) !== -1) end--;
+        return value.slice(start, end);
+    };
+    // Mirrors WordPress is_email() (without the site filter) so the browser never
+    // rejects an address the server would accept.
+    const isEmail = value => {
+        if (value === '') return true;
+        if (value.length < 6 || value.length > 254) return false;
+        const at = value.indexOf('@');
+        if (at < 1) return false;
+        const local = value.slice(0, at), domain = value.slice(at + 1);
+        if (!/^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+$/.test(local)) return false;
+        if (/\.{2,}/.test(domain)) return false;
+        if (trimChars(domain, ' \t\n\r\x00\x0B.') !== domain) return false;
+        const subs = domain.split('.');
+        if (subs.length < 2) return false;
+        return subs.every(sub => trimChars(sub, ' \t\n\r\x00\x0B-') === sub && /^[a-z0-9-]+$/i.test(sub));
+    };
+    // Same prefix rule as Record::clean(). The URL parser keeps spaces in the
+    // path (esc_url_raw() encodes them) and rejects a missing host.
+    const isHttp = value => {
+        if (value === '') return true;
+        if (!/^https?:\/\//i.test(value)) return false;
+        try {
+            const url = new URL(value);
+            return ('http:' === url.protocol || 'https:' === url.protocol) && url.hostname !== '';
+        } catch (error) { return false; }
+    };
+    function fieldErrors() {
+        const value = key => String(form.elements.namedItem(key)?.value ?? '');
+        const errors = [];
+        const add = (name, key) => { if (!errors.some(error => error.name === name)) errors.push({name, message: text(key)}); };
+        if (form.elements.namedItem('published')?.checked && (value('first') + value('last') + value('organization')).trim() === '') add('first', 'error.publish_name');
+        if (!isEmail(value('email'))) add('email', 'error.email');
+        ['website','website_en','privacy','privacy_en','legal','legal_en','photo_url','logo_url'].forEach(key => { if (!isHttp(value(key))) add(key, 'error.url'); });
+        if (!form.elements.namedItem('slug')?.readOnly && (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value('slug')) || value('slug').length > 80)) add('slug', 'error.slug');
+        let badRow = null;
+        links.querySelectorAll('[data-link-row]').forEach(row => {
+            const prop = name => String(row.querySelector(`[data-prop="${name}"]`)?.value || '');
+            const label = prop('label').trim(), labelEn = prop('label_en').trim(), url = prop('url'), urlEn = prop('url_en');
+            if ((label + labelEn + url + urlEn).trim() === '') return;
+            if (url === '' || (label === '' && labelEn === '') || !isHttp(url) || !isHttp(urlEn)) { if (!badRow) badRow = row; }
+        });
+        if (badRow) errors.push({name: 'links', message: text('error.link'), row: badRow});
+        return errors;
+    }
+    function showFieldErrors(errors, focus) {
+        form.querySelectorAll('[aria-invalid="true"]').forEach(element => element.removeAttribute('aria-invalid'));
+        const box = ensureErrorBox();
+        if (!box) return;
+        box.textContent = '';
+        if (!errors.length) { box.hidden = true; return; }
+        box.hidden = false;
+        const title = document.createElement('strong'), list = document.createElement('ul');
+        title.textContent = text('editor.validation_summary');
+        errors.forEach(error => { const item = document.createElement('li'); item.textContent = error.message; list.append(item); });
+        box.append(title, list);
+        errors.forEach(error => {
+            if (error.row) { error.row.querySelectorAll('input').forEach(input => input.setAttribute('aria-invalid', 'true')); return; }
+            const element = form.elements.namedItem(error.name);
+            if (element && element.setAttribute) element.setAttribute('aria-invalid', 'true');
+        });
+        if (focus) {
+            const first = errors[0];
+            const target = first.row ? (first.row.querySelector('[data-prop="url"]') || first.row.querySelector('input')) : (form.elements.namedItem(first.name) || links.querySelector('[data-prop="url"]'));
+            if (target) { target.focus(); if (target.scrollIntoView) target.scrollIntoView({block: 'center'}); }
+            if (box.scrollIntoView) box.scrollIntoView({block: 'nearest'});
+        }
+    }
+    form.addEventListener('submit', event => {
+        if (visibility.value === 'protected' && !(cfg.record.access?.configured || accessKey.value)) { event.preventDefault(); generateAccess(true); accessStatus.textContent = text('error.access_secret'); return; }
+        const errors = fieldErrors();
+        showFieldErrors(errors, true);
+        if (errors.length) event.preventDefault();
+    });
     document.querySelector('#cardfaro-add-link').addEventListener('click', () => { if (links.children.length >= 20) { alert(text('error.links_limit')); return; } row().querySelector('input').focus(); render(); });
     links.addEventListener('click', event => { if (event.target.matches('[data-remove-link]')) { event.target.closest('[data-link-row]').remove(); reindex(); render(); } });
-    form.addEventListener('input', () => { if(accessKey.value)accessLink.value=protectedUrl(accessKey.value);render(); }); form.addEventListener('change', render);
+    form.addEventListener('input', () => { if(accessKey.value)accessLink.value=protectedUrl(accessKey.value); if(errorBox&&!errorBox.hidden)showFieldErrors(fieldErrors(),false); render(); }); form.addEventListener('change', render);
     const languageForm = document.querySelector('#cardfaro-language-form'), languageSelect = languageForm?.querySelector('select[name="language"]');
     languageSelect?.addEventListener('change', () => { languageForm.setAttribute('aria-busy', 'true'); languageForm.querySelector('button[type="submit"]').disabled = true; languageForm.requestSubmit(); });
     document.querySelectorAll('[data-preview-language]').forEach(button => button.addEventListener('click', () => { previewLanguage = button.dataset.previewLanguage; document.querySelectorAll('[data-preview-language]').forEach(item => item.classList.toggle('active', item === button)); render(); }));
@@ -43,7 +133,8 @@
             status: document.querySelector(`[data-cardfaro-media-status="${kind}"]`),
             deleteWrap: document.querySelector(`[data-cardfaro-delete-wrap="${kind}"]`),
             deleteBox: document.querySelector(`[data-cardfaro-delete="${kind}"]`),
-            deleteId: document.querySelector(`[data-cardfaro-delete-id="${kind}"]`)
+            deleteId: document.querySelector(`[data-cardfaro-delete-id="${kind}"]`),
+            remove: document.querySelector(`[data-cardfaro-remove="${kind}"]`)
         };
     }
     function updateMedia(kind) {
@@ -65,6 +156,7 @@
             const image = picker.state().get('selection').first().toJSON();
             el.id.value = String(image.id);
             el.url.value = '';
+            if (el.remove) el.remove.value = '0';
             images[kind] = image.sizes?.medium?.url || image.url || '';
             el.deleteBox.checked = false;
             el.deleteId.value = '';
@@ -86,6 +178,7 @@
         }
         el.id.value = '0';
         el.url.value = '';
+        if (el.remove) el.remove.value = '1';
         images[kind] = '';
         el.deleteBox.checked = false;
         updateMedia(kind);
@@ -97,6 +190,7 @@
         const el = mediaInputs(kind);
         el.url.addEventListener('input', () => {
             el.id.value = '0';
+            if (el.remove) el.remove.value = '0';
             images[kind] = el.url.value.trim();
             el.deleteBox.checked = false;
             el.deleteId.value = '';
