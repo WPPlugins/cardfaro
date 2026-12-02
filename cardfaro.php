@@ -3,7 +3,7 @@
  * Plugin Name: CardFaro – Digital Business Cards · NFC & QR
  * Plugin URI: https://cardfaro.de/
  * Description: Create and self-host digital business cards on your WordPress site. Keep control of your contact data. Share via NFC, QR code or vCard.
- * Version: 2.0.0
+ * Version: 2.0.1
  * Requires at least: 6.4
  * Requires PHP: 8.3
  * Author: Daniel Bonanno

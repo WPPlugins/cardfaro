@@ -4,7 +4,7 @@ Tags: business card, vcard, qr code, nfc, contact
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,54 +14,64 @@ Create and self-host digital business cards on your WordPress site. Keep control
 
 **Your business card. Your website. Your data.**
 
-CardFaro creates digital business cards directly on your own WordPress website. Your contact data is stored and managed in your WordPress installation instead of on a central CardFaro card-hosting platform. You stay in control of your hosting, content and publication settings without needing an additional cloud platform or a mandatory subscription.
+CardFaro turns your WordPress site into a self-hosted digital business card. Your contact data stays in your own installation instead of a central card-hosting platform, so you keep control of hosting, content and publication.
 
-Design your digital business card with contact details, an introduction, portrait, logo and custom colors. Share it through NFC, a QR code or a link. Visitors can open the card in their browser and download a vCard to add your details to their address book.
+Design a card with contact details, an introduction, portrait, logo and custom colors. Share it by link, NFC tag or QR code. Visitors can open it in any browser, save the vCard and add your details to their address book. When you update the card, the public URL stays the same, so printed QR codes and NFC tags keep working.
 
-Update your information at any time in the CardFaro editor. The published page URL stays the same, helping existing NFC tags and printed QR codes keep working.
+**Who is it for?**
+
+* Freelancers, consultants and coaches who want one professional contact page on their own domain.
+* Small businesses and local services that print QR codes on cards, signs or invoices.
+* Agencies that manage a client's digital business card without an external SaaS account.
+
+**What's new in 2.0.0**
+
+* Removing a portrait or logo now works reliably, including on cards that are already published. The editor sends an explicit removal flag; no Media Library file is deleted by that action.
+* Invalid email addresses, URLs, page names, additional links and a missing name on publish are shown directly at the form instead of failing silently.
+* PHP 8.3 is the minimum supported version. Existing 1.2.5 data and card URLs are preserved; there is no database schema change.
 
 **Features**
 
-* Self-hosted card data in your own WordPress database, with no central CardFaro cloud required to publish the card.
-* No transfer of stored card records to CardFaro servers, no built-in visitor tracking and no remotely loaded fonts.
-* QR codes generated locally in the browser without an external QR-code service.
-* A standalone editor for your digital business card, with no external CardFaro account registration or trial expiry. CardFaro Free requires no subscription.
-* Contact details, organization, introduction, portrait and logo from your Media Library, with clear remove and optional permanent-delete actions.
-* Custom colors, brand text and two-line slogan.
-* German and English contact pages with browser language selection and manual switching.
-* Public, non-indexed or protected visibility with a separate NFC/QR key and manual access code.
-* vCard 3.0 download, QR code display and SVG download, and native sharing or clipboard support.
+* Self-hosted card record in your WordPress database; no central CardFaro cloud and no external account.
+* No visitor tracking, no analytics and no remotely loaded fonts.
+* QR codes generated locally in the browser; no external QR-code service.
+* Portrait, logo, contact details, organization, introduction and up to 20 additional links.
+* Custom colors, brand text and a two-line slogan.
+* German and English contact pages, with browser language detection and manual switching.
+* Public, non-indexed or protected visibility with a separate NFC/QR key and a manual access code.
+* vCard 3.0 download, QR code display and SVG download, native sharing or clipboard support.
 * Optional links to your privacy policy and legal notice.
-* No public card listing and no automatic menu links.
-* Control over the hosting, content and publication of your card through your WordPress installation.
 
-**More than one card?**
+**How it works**
 
-CardFaro Free is designed for a single digital business card. If you need more than one card — for example for a team, several locations or several people — CardFaro Pro is the matching solution. It adds multiple cards, roles, card assignments and a global logo. Pro is a separate plugin licensed and updated via Freemius. The free single-card features remain complete and are not time-limited.
+1. Install and activate CardFaro.
+2. Open CardFaro in the WordPress admin menu and fill in your card.
+3. Publish the card and share its URL, QR code or NFC tag.
+
+**Requirements**
+
+* WordPress 6.4 or later.
+* PHP 8.3 or later.
+* A single WordPress site. Multisite was not part of the 2.0.0 test run.
+* No CardFaro account, subscription or external service is required for the free single-card edition.
+
+**Free and Pro**
+
+CardFaro Free is designed for one digital business card and has no trial expiry or paid feature gates. If you need multiple cards for a team, several locations or several people, CardFaro Pro is the matching solution. It adds multiple cards, roles, card assignments and a global logo and is licensed and updated separately via Freemius.
 
 Learn more: https://cardfaro.de/versionen/
 
-**Editor language**
+**Privacy and data control**
 
-The CardFaro editor is available in German and English. Its language follows a saved manual CardFaro choice, then a supported WordPress user language, then the site language, and otherwise English. The editor, live preview and public contact page can use different languages without changing one another.
+The card record is stored in your WordPress database. CardFaro does not send stored card records to CardFaro servers, includes no visitor tracking or analytics, loads no external fonts and generates QR codes locally.
 
-**NFC and printed cards**
+Public cards may be indexed. "Do not index" asks search engines not to index the page but is not access protection. Protected cards require the NFC/QR key or manual code and remember access in that browser for 30 days. Unpublish the card to stop CardFaro from serving its contact details.
 
-CardFaro does not write NFC tags or provide physical cards. Write the contact page URL to a compatible tag with a suitable app or device, or print its QR code on your physical card. Hardware and NFC writing software are not included.
+Portraits and logos are selected from the WordPress Media Library. Media files remain directly accessible through their file URL even when used on a protected card. Remove a file from the Media Library if it must no longer be publicly accessible. CardFaro deletes a local file only after explicit confirmation and only when no other CardFaro card or global setting still uses it; it cannot detect every use by posts, themes or other plugins.
 
-**Privacy**
+Deactivating or deleting the plugin preserves the saved contact record. To remove it permanently, unpublish the card, clear its fields and save before removing the plugin.
 
-CardFaro follows a self-hosted, data-conscious approach. The card record is stored in your own WordPress database, and CardFaro does not require a central CardFaro cloud or external card-hosting platform to publish it. Stored card records are not sent to CardFaro servers. CardFaro includes no visitor tracking or analytics, loads no external fonts and generates QR codes locally without contacting an external QR-code provider.
-
-This differs from card services that store and serve contact profiles through their own hosted platform. With CardFaro, you control the WordPress installation, hosting provider, content and publication settings. CardFaro Free has no recurring user fee or mandatory subscription. Your WordPress hosting and any separately purchased services remain subject to their own terms and costs.
-
-Only information you choose to publish appears on the contact page. Public cards may be indexed. "Do not index" asks search engines not to index the page but is not access protection. Protected cards require their NFC/QR key or manual code and remember access in that browser for 30 days. Unpublish the card to stop CardFaro from serving its contact details.
-
-Portraits and logos are selected from the WordPress Media Library. WordPress media files remain directly accessible through their file URL even when used on a protected card. Remove a file from the Media Library if it must no longer be publicly accessible. CardFaro removes a local file only after explicit confirmation and only when no other CardFaro card or global setting still uses it. CardFaro cannot detect every use by posts, themes or other plugins.
-
-Deactivating or deleting the plugin preserves the saved contact record. To remove it permanently, unpublish the card, clear its fields and save before removing the plugin. Remove uploaded media separately when appropriate.
-
-The privacy and data-sovereignty properties of the complete website also depend on your hosting provider, WordPress configuration, theme and other plugins. CardFaro does not claim that installing the plugin alone makes a website compliant with any particular privacy law.
+The privacy properties of the complete website also depend on your hosting provider, WordPress configuration, theme and other plugins. CardFaro does not claim that installing the plugin alone makes a website compliant with any particular privacy law.
 
 Documentation and support: https://cardfaro.de/support/
 
@@ -93,6 +103,14 @@ No. The free contact page is managed and hosted by your WordPress installation.
 
 The card record is stored in your own WordPress installation. A central CardFaro cloud is not required to store or publish the card. Your hosting provider and other components of your WordPress website may process data under their own terms.
 
+= Does upgrading from 1.x keep my card? =
+
+Yes. CardFaro keeps the existing card record, page name (slug) and public URL. The upgrade from 1.2.5 and from 2.0.0-beta2.3 to 2.0.0 was tested; there is no database schema change.
+
+= Which PHP version is required? =
+
+PHP 8.3 or later. The plugin header and this readme both declare PHP 8.3 as the minimum.
+
 = Is CardFaro a privacy-friendly alternative to cloud-hosted business card services? =
 
 CardFaro takes a data-conscious, self-hosted approach: card records stay in your WordPress database, QR codes are generated locally, and CardFaro includes no visitor tracking, analytics or remotely loaded fonts. This gives you more direct control than a centrally hosted card platform. The privacy compliance of your website still depends on your hosting, configuration, theme, other plugins and how you use and publish personal data.
@@ -115,12 +133,15 @@ No. The saved contact remains in the editor, but the public contact endpoint sto
 
 == Screenshots ==
 
-1. Digital contact page with vCard download and sharing controls.
+1. The public contact page with vCard download, QR code and sharing controls.
 2. The responsive contact page on a phone.
-3. The protected single-contact editor.
-4. Contact-page QR code for NFC and printed business cards.
+3. Protected access settings: visibility, NFC/QR key and manual code.
+4. The contact-page QR code for NFC tags and printed business cards.
 
 == Changelog ==
+
+= 2.0.1 =
+* Updated the plugin description and screenshots. No functional changes.
 
 = 2.0.0 =
 * Reliable removal of the portrait and logo, including on already published cards. The editor sends an explicit removal flag, so the stored image reference is cleared even when the optional image URL is not part of the submitted form. The flag only clears this card's reference and never deletes a file from the Media Library.
@@ -129,79 +150,9 @@ No. The saved contact remains in the editor, but the public contact endpoint sto
 * PHP 8.3 is the minimum supported version.
 * Compatible with data from CardFaro 1.2.5 and later. No database schema change.
 
-= 2.0.0-beta2.3 =
-* Removing the portrait of a published card is now reliable. The editor sends an explicit removal flag when the media reference is cleared, so `photo_id` and `photo_url` are reset even if the optional image URL is not part of the submitted form. The same flag exists for the logo.
-* The removal flag only clears this card's reference. It never deletes a file from the Media Library; permanent deletion still requires the separate delete option and its confirmation.
-* Compatibility rule unchanged: if an older form omits the optional image URL without a removal flag, the stored value is kept, so existing cards and integrations do not lose data.
-* No database schema change and no change to the server-side validation of names, email addresses, URLs or additional links.
-
-= 2.0.0-beta2.2 =
-* The editor now validates input in the browser and shows the reason directly at the form: an invalid email address, URL, page name, additional link or a missing name on publish blocks saving with a visible message instead of an unannounced block or a bare error page.
-* Saving with invalid input no longer appears to "do nothing": removing the portrait or logo while another field is invalid is reported instead of silently staying unchanged. Valid saves still remove the portrait reliably, including on published cards.
-* Drafts may still be saved without a name; publishing requires a first/last name or an organization (unchanged behaviour, now covered by tests).
-* Raised the minimum PHP version to 8.3 in the plugin header and readme. PHP 8.0 and 8.1 are no longer advertised as supported; PHP 8.2 is not advertised either, because it leaves security support at the end of 2026 and was not part of this test run.
-* No database schema change, no change to the stored record format and no change to the server-side validation.
-
-= 2.0.0-beta2.1 =
-* Protected-card cooldown resolves the client address through an optional trusted-proxy configuration (`cardfaro_trusted_proxies` / `cardfaro_proxy_header`). Without those filters `REMOTE_ADDR` is unchanged; wildcard proxies (`0.0.0.0/0`, `::/0`) are rejected.
-* No UI or schema changes; default behaviour is unchanged.
-
-= 2.0.0-beta2.0 =
-* Robustness: incomplete or corrupt `cardfaro_contact_v1` data no longer causes a fatal error or HTTP 500. The admin editor shows a stable fallback and an explicit notice; the stored option is left unchanged.
-* Version aligned with the Pro 2.0.0-beta3.4 public-beta hardening package. No feature changes.
-
-= 2.0.0-beta1.0 =
-* Beta release aligned with CardFaro Pro 2.0.0-beta1.0.
-* New installations use an anonymous ID-based card URL (`/card/card-<id>/`) instead of a name-derived URL.
-* Hardened URL and additional-link validation to absolute HTTP/HTTPS addresses.
-* Kept the single-card, WordPress-admin-only architecture; no standalone CardFaro accounts, teams or license layer.
-* Preserved the existing `cardfaro_contact_v1` record format and existing card URLs.
-
 = 1.2.5 =
 * Clarified in the Free description that CardFaro Pro is the matching solution when more than one card is needed.
 * Updated the Free package metadata for CardFaro 1.2.5.
-
-= 1.2.4 =
-* Added clear portrait and logo actions for choosing, uploading and removing Media Library images.
-* Preserved external image URLs as a fallback and kept existing cards and URL-only records unchanged.
-* Added optional permanent Media Library deletion with a second confirmation and CardFaro reference checks.
-* Added a discreet CardFaro Pro information section at the end of the Free editor only.
-
-= 1.2.3 =
-* Preserved the selected language when submitting a protected-card access code.
-* Changed NFC/QR unlocking to submit the key by POST instead of placing it in the query string.
-* Reloads the access page after the 15-second cooldown so the warning disappears automatically.
-* Protected cards display portrait and logo after authorization and clarify that existing WordPress Media Library files remain directly public and should be removed when that is not intended.
-
-= 1.2.2 =
-* Fixed NFC/QR fragment unlocking and manual access-code verification.
-* Added a card-specific 15-second cooldown after an incorrect manual code.
-* Fixed the portrait position on cards without a cover slogan.
-
-= 1.2.1 =
-* Restored the historical noindex behavior as the default for new and legacy cards without an explicit visibility setting.
-
-= 1.2.0 =
-* Added public, non-indexed and protected card visibility in Free and Pro.
-* Added cryptographically random NFC/QR keys, separate manual codes and card-specific 30-day browser grants.
-* Added rate limiting, key rotation, vCard protection and strict no-cache/security headers.
-
-= 1.1.1 =
-* Updated the WordPress administration menu to use the current CardFaro logo.
-
-= 1.1.0 =
-* Added a complete German and English editor with per-user language selection.
-* Added a shared live preview with an independent German/English switch.
-* Added up to 20 bilingual additional links with optional English destination URLs.
-* Made public pages, vCards, website and legal links use consistent language and URL rules.
-* Preserved stable public card URLs and vCard UIDs during the upgrade.
-
-= 1.0.1 =
-* Updated product and support information and expanded NFC setup guidance.
-* Clarified how public card URLs, search indexing and contact data work.
-
-= 1.0.0 =
-* Initial standalone single-contact release.
 
 == Third-party code ==
 
